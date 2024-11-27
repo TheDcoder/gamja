@@ -2,6 +2,7 @@ import { html, Component } from "../lib/index.js";
 import linkify from "../lib/linkify.js";
 import * as irc from "../lib/irc.js";
 import { strip as stripANSI } from "../lib/ansi.js";
+import { formatText } from "../lib/formatting.js";
 import { BufferType, ServerStatus, BufferEventsDisplayMode, getMessageURL, isMessageBeforeReceipt, SettingsContext } from "../state.js";
 import * as store from "../store.js";
 import Membership from "./membership.js";
@@ -136,7 +137,7 @@ class LogLine extends Component {
 			if (ctcp) {
 				if (ctcp.command === "ACTION") {
 					lineClass = "me-tell";
-					content = html`* ${createNick(msg.prefix.name)} ${linkify(stripANSI(ctcp.param), onChannelClick)}`;
+					content = html`* ${createNick(msg.prefix.name)} ${formatText(ctcp.param, onChannelClick)}`;
 				} else {
 					content = html`
 						${createNick(msg.prefix.name)} has sent a CTCP command: ${ctcp.command} ${ctcp.param}
@@ -151,7 +152,7 @@ class LogLine extends Component {
 				if (this.props.redacted) {
 					content = html`<i>This message has been deleted.</i>`;
 				} else {
-					content = html`${linkify(stripANSI(text), onChannelClick)}`;
+					content = html`${formatText(text, onChannelClick)}`;
 					lineClass += " talk";
 				}
 				content = html`
@@ -288,7 +289,7 @@ class LogLine extends Component {
 			let topic = msg.params[1];
 			if (topic) {
 				content = html`
-					${createNick(msg.prefix.name)} changed the topic to: ${linkify(stripANSI(topic), onChannelClick)}
+					${createNick(msg.prefix.name)} changed the topic to: ${formatText(topic, onChannelClick)}
 				`;
 			} else {
 				content = html`
@@ -321,7 +322,7 @@ class LogLine extends Component {
 			break;
 		case irc.RPL_MOTD:
 			lineClass = "motd";
-			content = linkify(stripANSI(msg.params[1]), onChannelClick);
+			content = formatText(msg.params[1], onChannelClick);
 			break;
 		case irc.RPL_LOGGEDIN:
 			account = msg.params[2];

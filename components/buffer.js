@@ -149,7 +149,7 @@ class LogLine extends Component {
 					lineClass += " notice";
 					prefix = suffix = "-";
 				}
-				content = html`<span class="nick-prefix">${prefix}</span>${createNick(msg.prefix.name)}<span class="nick-suffix">${suffix}</span> ${linkify(stripANSI(text), onChannelClick)}`;
+				content = html`<span class="nick-caret">${prefix}</span>${createNick(msg.prefix.name)}<span class="nick-caret">${suffix}</span> ${linkify(stripANSI(text), onChannelClick)}`;
 			}
 
 			let allowedPrefixes = server.statusMsg;

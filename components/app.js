@@ -221,7 +221,9 @@ export default class App extends Component {
 		this.handleNetworkSubmit = this.handleNetworkSubmit.bind(this);
 		this.handleNetworkRemove = this.handleNetworkRemove.bind(this);
 		this.handleDismissError = this.handleDismissError.bind(this);
+		this.handleAuthClick = this.handleAuthClick.bind(this);
 		this.handleAuthSubmit = this.handleAuthSubmit.bind(this);
+		this.handleRegisterClick = this.handleRegisterClick.bind(this);
 		this.handleRegisterSubmit = this.handleRegisterSubmit.bind(this);
 		this.handleVerifyClick = this.handleVerifyClick.bind(this);
 		this.handleVerifySubmit = this.handleVerifySubmit.bind(this);
@@ -2081,6 +2083,8 @@ export default class App extends Component {
 						onChannelClick=${this.handleChannelClick}
 						onClose=${() => this.close(activeBuffer)}
 						onJoin=${() => this.handleJoinClick(activeBuffer)}
+						onRegister=${() => this.handleRegisterClick(activeBuffer.server)}
+						onAuth=${() => this.handleAuthClick(activeBuffer.server)}
 						onReconnect=${() => this.reconnect()}
 						onAddNetwork=${this.handleAddNetworkClick}
 						onManageNetwork=${() => this.handleManageNetworkClick(activeBuffer.server)}

@@ -83,6 +83,18 @@ export default function BufferHeader(props) {
 				onClick="${props.onOpenSettings}"
 			>Settings</button>
 		`;
+		let registerButton = html`
+		<button
+			key="register"
+			onClick=${props.onRegister}
+		>Register</button>
+		`;
+		let authButton = html`
+		<button
+			key="auth"
+			onClick=${props.onAuth}
+		>Login</button>
+		`;
 
 		if (props.server.isBouncer) {
 			if (props.server.bouncerNetID) {
@@ -117,6 +129,10 @@ export default function BufferHeader(props) {
 				actions.push(reconnectButton);
 			}
 			actions.push(settingsButton);
+		}
+		if (props.server.status === ServerStatus.REGISTERED && props.server.supportsSASLPlain && !props.server.account) {
+			actions.push(authButton);
+			actions.push(registerButton);
 		}
 		break;
 	case BufferType.CHANNEL:

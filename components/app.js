@@ -1298,6 +1298,10 @@ export default class App extends Component {
 
 		let lastReceipt = getLatestReceipt(this.bufferStore, client.params, ReceiptType.DELIVERED);
 		if (!lastReceipt) {
+			if (client.supportsReadMarker()) {
+				// without read-marker we risk overfetching read buffers
+				await this.fetchBacklogColdStart(serverID, client);
+			}
 			return;
 		}
 
@@ -1346,6 +1350,66 @@ export default class App extends Component {
 			}
 		});
 	}
+
+	async fetchBacklogColdStart(serverID, client) {
+		console.log("Attempting to fetch missed DMs from cold start");
+		let now = irc.formatDate(new Date());
+		let targetsWindowStart = "1988-08-01T00:00:00.000Z";
+		let targets = await client.fetchHistoryTargets(now, targetsWindowStart);
+		let coldStartFetchLimit = 10;
+
+		// targets are returned in ascending time order; examine them in reverse order
+		// so that if we hit the limit, we're more likely to get the most recent messages
+		for (let i = targets.length - 1; i >= 0; i--) {
+			let target = targets[i];
+
+			if (!client.isNick(target.name)) {
+				continue;
+			}
+
+			if (coldStartFetchLimit-- <= 0) {
+				break;
+			}
+
+			let readReceipt;
+			try {
+				readReceipt = await client.getReadMarker(target.name);
+			} catch(err) {
+				console.error("Failed to fetch backlog (read marker) for '" + target.name + "': ", err);
+				this.showError("Failed to fetch backlog (read marker) for '" + target.name + "'");
+				continue;
+			}
+			let readReceiptTime = irc.parseDate(readReceipt?.time);
+			// skip this target if we have a read receipt for the latest message;
+			// if we don't have a read receipt, assume it's unseen and retrieve it
+			if (readReceiptTime !== null && readReceiptTime >= target.latestMessage) {
+				continue;
+			}
+
+			let from = readReceipt;
+			if (from === null || from.time === null) {
+				from = { time: targetsWindowStart };
+			}
+			let to = { time: now };
+
+			let result;
+			try {
+				result = await client.fetchHistoryBetween(target.name, from, to, CHATHISTORY_MAX_SIZE);
+			} catch (err) {
+				console.error("Failed to fetch backlog for '" + target.name + "': ", err);
+				this.showError("Failed to fetch backlog for '" + target.name + "'");
+				continue;
+			}
+
+			for (let msg of result.messages) {
+				let destBuffers = this.routeMessage(serverID, msg);
+				for (let bufName of destBuffers) {
+					this.handleChatMessage(serverID, bufName, msg);
+				}
+			}
+		}
+	}
+
 
 	handleConnectSubmit(connectParams) {
 		this.dismissError();

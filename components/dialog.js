@@ -2,6 +2,7 @@ import { html, Component, createRef } from "../lib/index.js";
 
 export default class Dialog extends Component {
 	body = createRef();
+	previouslyFocused = null;
 
 	constructor(props) {
 		super(props);
@@ -13,6 +14,11 @@ export default class Dialog extends Component {
 
 	dismiss() {
 		this.props.onDismiss();
+		// When the dialog is dismissed, focus the previously focused event
+		if (this.previouslyFocused) {
+			this.previouslyFocused.focus();
+			this.previouslyFocused = null;
+		}
 	}
 
 	handleCloseClick(event) {
@@ -35,10 +41,15 @@ export default class Dialog extends Component {
 	componentDidMount() {
 		window.addEventListener("keydown", this.handleKeyDown);
 
+		// If the dialog has a textbox, focus the textbox
+		// Otherwise, focus the dialog itself
 		let autofocus = this.body.current.querySelector("input[autofocus]");
 		if (autofocus) {
 			autofocus.focus();
+		} else if (this.props.autofocus) {
+			this.base.focus();
 		}
+		this.previouslyFocused = document.activeElement;
 	}
 
 	componentWillUnmount() {

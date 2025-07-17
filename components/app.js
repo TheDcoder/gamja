@@ -2140,7 +2140,7 @@ export default class App extends Component {
 			break;
 		case "help":
 			dialog = html`
-				<${Dialog} title="Help" onDismiss=${this.dismissDialog}>
+				<${Dialog} title="Help" autofocus onDismiss=${this.dismissDialog}>
 					<${Help}/>
 				</>
 			`;

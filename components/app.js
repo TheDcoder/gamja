@@ -17,7 +17,7 @@ import SwitcherForm from "./switcher-form.js";
 import Composer from "./composer.js";
 import ScrollManager from "./scroll-manager.js";
 import Dialog from "./dialog.js";
-import { html, Component, createRef } from "../lib/index.js";
+import { html, Component, createRef, useEffect } from "../lib/index.js";
 import { strip as stripANSI } from "../lib/ansi.js";
 import { SERVER_BUFFER, BufferType, ReceiptType, ServerStatus, Unread, BufferEventsDisplayMode, State, getServerName, receiptFromMessage, isReceiptBefore, isMessageBeforeReceipt, SettingsContext } from "../state.js";
 import commands from "../commands.js";
@@ -2229,6 +2229,14 @@ export default class App extends Component {
 					<button onClick=${this.handleDismissError}>×</button>
 				</div>
 			`;
+			// Auto-close error box after 5000 ms
+			useEffect(() => {
+				const timeoutId = setTimeout(() => {
+					this.dismissError();
+				}, 5000);
+
+				return () => clearTimeout(timeoutId);
+			}, [this]);
 		}
 
 		let composerReadOnly = false;

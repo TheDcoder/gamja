@@ -1,0 +1,9 @@
+{
+	"#include": ["**/*"],
+	"exclude": ["node_modules"],
+	"files": ["lib/ansi.js", "lib/base64.js", "lib/debounce.js", "lib/irc.js"],
+	"compilerOptions": {
+		"checkJs": true,
+		"strict": true
+	}
+}

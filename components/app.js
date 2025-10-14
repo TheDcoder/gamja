@@ -415,8 +415,7 @@ export default class App extends Component {
 		let serverMetadata = await oauth2.fetchServerMetadata(this.config.oauth2.url);
 
 		let redirectUri = new URL(window.location.toString());
-		redirectUri.searchParams.delete("code");
-		redirectUri.searchParams.delete("state");
+		redirectUri.search = "";
 
 		let data = await oauth2.exchangeCode({
 			serverMetadata,

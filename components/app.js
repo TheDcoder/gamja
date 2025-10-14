@@ -362,7 +362,7 @@ export default class App extends Component {
 
 			let saslOauthBearer;
 			try {
-				saslOauthBearer = await this.exchangeOauth2Code(queryParams.code);
+				saslOauthBearer = await this.exchangeOauth2Code(queryParams.code, queryParams.state);
 			} catch (err) {
 				this.showError(err);
 				return;
@@ -411,7 +411,7 @@ export default class App extends Component {
 		});
 	}
 
-	async exchangeOauth2Code(code) {
+	async exchangeOauth2Code(code, state) {
 		let serverMetadata = await oauth2.fetchServerMetadata(this.config.oauth2.url);
 
 		let redirectUri = new URL(window.location.toString());
@@ -421,6 +421,7 @@ export default class App extends Component {
 			serverMetadata,
 			redirectUri: redirectUri.toString(),
 			code,
+			state,
 			clientId: this.config.oauth2.client_id,
 			clientSecret: this.config.oauth2.client_secret,
 		});

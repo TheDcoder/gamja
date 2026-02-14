@@ -296,6 +296,11 @@ button.danger:hover {
 	color: var(--gray);
 }
 
+/* fallback */
+.membership {
+	color: purple;
+}
+
 .membership.owner {
 	color: red;
 }

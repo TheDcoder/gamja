@@ -192,11 +192,8 @@ function compareBuffers(state, a, b) {
 }
 
 function updateMembership(membership, letter, add, client) {
-	let prefix = client.isupport.prefix();
-
-	let prefixPrivs = new Map(irc.parseMembershipModes(prefix).map((membership, i) => {
-		return [membership.prefix, i];
-	}));
+	let prefixPrivs = new Map(
+		client.isupport.membershipPrefixes().map((prefix, i) => [prefix, i]));
 
 	if (add) {
 		let i = membership.indexOf(letter);
@@ -340,6 +337,7 @@ export const State = {
 			supportsAccountRegistration: false,
 			reliableUserAccounts: false,
 			statusMsg: null, // from ISUPPORT STATUSMSG
+			membershipModes: null, // from ISUPPORT PREFIX
 			isBouncer: false,
 			bouncerNetID: null,
 		});
@@ -447,6 +445,7 @@ export const State = {
 						users: new irc.CaseMapMap(server.users, client.cm),
 						reliableUserAccounts: client.isupport.monitor() > 0 && client.isupport.whox(),
 						statusMsg: client.isupport.statusMsg(),
+						membershipModes: client.isupport.membershipModes(),
 						bouncerNetID: client.isupport.bouncerNetID(),
 					};
 				}),
@@ -484,7 +483,7 @@ export const State = {
 				msg.list.forEach((namreply) => {
 					let membersList = namreply.params[3].split(" ");
 					membersList.forEach((s) => {
-						let member = irc.parseTargetPrefix(s);
+						let member = irc.parseTargetPrefix(s, client.isupport.membershipPrefixes());
 						members.set(member.name, member.prefix);
 					});
 				});
@@ -662,16 +661,13 @@ export const State = {
 				return; // TODO: handle user mode changes too
 			}
 
-			let prefix = client.isupport.prefix();
-			let prefixByMode = new Map(irc.parseMembershipModes(prefix).map((membership) => {
-				return [membership.mode, membership.prefix];
-			}));
+			let membershipModes = client.isupport.membershipModes();
 
 			return updateBuffer(target, (buf) => {
 				let members = new irc.CaseMapMap(buf.members);
 
-				irc.forEachChannelModeUpdate(msg, client.isupport, (mode, add, arg) => {
-					if (!prefixByMode.has(mode)) {
+				client.isupport.forEachChannelModeUpdate(msg, (mode, add, arg) => {
+					if (!membershipModes.prefixToMode.has(mode)) {
 						return;
 					}
 					let nick = arg;
@@ -679,7 +675,7 @@ export const State = {
 					if (membership === undefined) {
 						return;
 					}
-					let letter = prefixByMode.get(mode);
+					let letter = membershipModes.prefixToMode.get(mode);
 					members.set(nick, updateMembership(membership, letter, add, client));
 				});
 

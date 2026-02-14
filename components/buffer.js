@@ -261,8 +261,8 @@ class LogLine extends Component {
 
 				// Channel membership modes
 				let membership;
-				for (let prefix in irc.STD_MEMBERSHIP_MODES) {
-					if (irc.STD_MEMBERSHIP_MODES[prefix] === mode) {
+				for (const prefix in server.membershipModes.prefixes) {
+					if (server.membershipModes.prefixToMode[prefix] === mode) {
 						membership = irc.STD_MEMBERSHIP_NAMES[prefix];
 						break;
 					}

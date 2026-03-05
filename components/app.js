@@ -357,9 +357,20 @@ export default class App extends Component {
 			// Strip code from query params, to prevent page refreshes from
 			// trying to exchange the code again
 			let url = new URL(window.location.toString());
+			let nonce = url.searchParams.get("state");
 			url.searchParams.delete("code");
 			url.searchParams.delete("state");
 			window.history.replaceState(null, "", url.toString());
+			
+			let oauthState = JSON.parse(window.localStorage.getItem("oauth-state"));
+			if (!Number.isInteger(oauthState.date)
+			    || Date.now() - oauthState.date > 180000
+			    || nonce != oauthState.nonce)
+			{
+				this.showError("State token mismatch (this is either an attack or a bug)");
+				return;
+			}
+			window.localStorage.removeItem("oauth-state");
 
 			let saslOauthBearer;
 			try {

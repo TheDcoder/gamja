@@ -355,17 +355,21 @@ export default class App extends Component {
 			}
 
 			// Strip code from query params, to prevent page refreshes from
-			// trying to exchange the code again
+			// trying to exchange the code again; also strip anything else the
+			// OAuth server might send us, since the redirect_uri is required
+			// to be identical across every request we send.
 			let url = new URL(window.location.toString());
-			let nonce = url.searchParams.get("state");
+			let state_nonce = url.searchParams.get("state");
 			url.searchParams.delete("code");
 			url.searchParams.delete("state");
+			url.searchParams.delete("iss");
+			url.searchParams.delete("scope");
 			window.history.replaceState(null, "", url.toString());
 			
 			let oauthState = JSON.parse(window.localStorage.getItem("oauth-state"));
 			if (!Number.isInteger(oauthState.date)
 			    || Date.now() - oauthState.date > 180000
-			    || nonce != oauthState.nonce)
+			    || state_nonce != oauthState.state_nonce)
 			{
 				this.showError("State token mismatch (this is either an attack or a bug)");
 				return;
@@ -374,7 +378,7 @@ export default class App extends Component {
 
 			let saslOauthBearer;
 			try {
-				saslOauthBearer = await this.exchangeOauth2Code(queryParams.code);
+				saslOauthBearer = await this.exchangeOauth2Code(queryParams.code, oauthState.verifier_nonce);
 			} catch (err) {
 				this.showError(err);
 				return;
@@ -415,7 +419,7 @@ export default class App extends Component {
 			return;
 		}
 
-		oauth2.redirectAuthorize({
+		await oauth2.redirectAuthorize({
 			serverMetadata,
 			clientId: this.config.oauth2.client_id,
 			redirectUri: window.location.toString(),
@@ -423,12 +427,14 @@ export default class App extends Component {
 		});
 	}
 
-	async exchangeOauth2Code(code) {
+	async exchangeOauth2Code(code, verifierNonce) {
 		let serverMetadata = await oauth2.fetchServerMetadata(this.config.oauth2.url);
 
 		let redirectUri = new URL(window.location.toString());
 		redirectUri.searchParams.delete("code");
 		redirectUri.searchParams.delete("state");
+		redirectUri.searchParams.delete("iss");
+		redirectUri.searchParams.delete("scope");
 
 		let data = await oauth2.exchangeCode({
 			serverMetadata,
@@ -436,6 +442,7 @@ export default class App extends Component {
 			code,
 			clientId: this.config.oauth2.client_id,
 			clientSecret: this.config.oauth2.client_secret,
+			verifierNonce: verifierNonce,
 		});
 
 		// TODO: handle expires_in/refresh_token

@@ -422,6 +422,7 @@ export default class App extends Component {
 		await oauth2.redirectAuthorize({
 			serverMetadata,
 			clientId: this.config.oauth2.client_id,
+			clientSecret: this.config.oauth2.client_secret,
 			redirectUri: window.location.toString(),
 			scope: this.config.oauth2.scope,
 		});

@@ -1,5 +1,6 @@
 {
   "name": "gamja",
+  "version": "1.0.0",
   "type": "module",
   "dependencies": {
     "htm": "^3.0.4",

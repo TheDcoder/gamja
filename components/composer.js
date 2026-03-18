@@ -15,10 +15,12 @@ export default class Composer extends Component {
 	state = {
 		text: "",
 		uploading: false,
+		dragging: false,
 	};
 	textInput = createRef();
 	fileInput = createRef();
 	lastAutocomplete = null;
+	dragDepth = 0;
 
 	constructor(props) {
 		super(props);
@@ -27,6 +29,8 @@ export default class Composer extends Component {
 		this.handleSubmit = this.handleSubmit.bind(this);
 		this.handleInputKeyDown = this.handleInputKeyDown.bind(this);
 		this.handleInputPaste = this.handleInputPaste.bind(this);
+		this.handleDragEnter = this.handleDragEnter.bind(this);
+		this.handleDragLeave = this.handleDragLeave.bind(this);
 		this.handleDragOver = this.handleDragOver.bind(this);
 		this.handleDrop = this.handleDrop.bind(this);
 		this.handleWindowKeyDown = this.handleWindowKeyDown.bind(this);
@@ -226,6 +230,28 @@ export default class Composer extends Component {
 		await this.uploadFileList(event.clipboardData.files);
 	}
 
+	handleDragEnter(event) {
+		if (!this.canUploadFiles()) {
+			return;
+		}
+		for (let item of event.dataTransfer.items) {
+			if (item.kind !== "file") {
+				return;
+			}
+		}
+		this.dragDepth++;
+		if (this.dragDepth === 1) {
+			this.setState({ dragging: true });
+		}
+	}
+
+	handleDragLeave() {
+		this.dragDepth--;
+		if (this.dragDepth === 0) {
+			this.setState({ dragging: false });
+		}
+	}
+
 	handleDragOver(event) {
 		if (event.dataTransfer.items.length === 0 || !this.canUploadFiles()) {
 			return;
@@ -248,6 +274,8 @@ export default class Composer extends Component {
 		event.preventDefault();
 		event.stopImmediatePropagation();
 
+		this.dragDepth = 0;
+		this.setState({ dragging: false });
 		await this.uploadFileList(event.dataTransfer.files);
 	}
 
@@ -369,6 +397,9 @@ export default class Composer extends Component {
 		if (this.state.uploading) {
 			classes.push("uploading");
 		}
+		if (this.state.dragging) {
+			classes.push("dragging");
+		}
 		let className = classes.join(" ");
 
 		let placeholder = "Type a message";
@@ -402,6 +433,10 @@ export default class Composer extends Component {
 				class=${className}
 				onInput=${this.handleInput}
 				onSubmit=${this.handleSubmit}
+				onDragEnter=${this.handleDragEnter}
+				onDragLeave=${this.handleDragLeave}
+				onDragOver=${this.handleDragOver}
+				onDrop=${this.handleDrop}
 			>
 				<input
 					type="text"
@@ -413,8 +448,6 @@ export default class Composer extends Component {
 					enterkeyhint="send"
 					onKeyDown=${this.handleInputKeyDown}
 					onPaste=${this.handleInputPaste}
-					onDragOver=${this.handleDragOver}
-					onDrop=${this.handleDrop}
 					maxlength=${this.props.maxLen}
 				/>
 				${uploadButton}

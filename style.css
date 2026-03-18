@@ -372,6 +372,10 @@ button.danger:hover {
 #composer.uploading #composer-upload {
 	color: var(--red);
 }
+#composer.dragging {
+	outline: 1px dashed var(--main-color);
+	outline-offset: -1px;
+}
 
 #composer.read-only {
 	display: none;

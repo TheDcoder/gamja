@@ -16,6 +16,7 @@ export default class Composer extends Component {
 		text: "",
 	};
 	textInput = createRef();
+	fileInput = createRef();
 	lastAutocomplete = null;
 
 	constructor(props) {
@@ -29,6 +30,8 @@ export default class Composer extends Component {
 		this.handleDrop = this.handleDrop.bind(this);
 		this.handleWindowKeyDown = this.handleWindowKeyDown.bind(this);
 		this.handleWindowPaste = this.handleWindowPaste.bind(this);
+		this.handleUploadClick = this.handleUploadClick.bind(this);
+		this.handleFileInputChange = this.handleFileInputChange.bind(this);
 	}
 
 	handleInput(event) {
@@ -200,6 +203,7 @@ export default class Composer extends Component {
 				return { text: urls.join(" ") };
 			}
 		});
+		this.textInput.current.focus();
 	}
 
 	async handleInputPaste(event) {
@@ -236,6 +240,20 @@ export default class Composer extends Component {
 		event.stopImmediatePropagation();
 
 		await this.uploadFileList(event.dataTransfer.files);
+	}
+
+	handleUploadClick(event) {
+		event.preventDefault();
+		this.fileInput.current.click();
+	}
+
+	async handleFileInputChange(event) {
+		let files = event.target.files;
+		if (files.length === 0) {
+			return;
+		}
+		await this.uploadFileList(files);
+		event.target.value = "";
 	}
 
 	handleWindowKeyDown(event) {
@@ -281,7 +299,7 @@ export default class Composer extends Component {
 		});
 	}
 
-	handleWindowPaste(event) {
+	async handleWindowPaste(event) {
 		// If an <input> is focused, ignore.
 		if (document.activeElement !== document.body && document.activeElement.tagName !== "SECTION") {
 			return;
@@ -295,8 +313,10 @@ export default class Composer extends Component {
 			return;
 		}
 
-		if (event.clipboardData.files.length > 0) {
-			this.handleInputPaste(event);
+		if (event.clipboardData.files.length > 0 && this.canUploadFiles()) {
+			event.preventDefault();
+			event.stopImmediatePropagation();
+			await this.uploadFileList(event.clipboardData.files);
 			return;
 		}
 
@@ -339,6 +359,25 @@ export default class Composer extends Component {
 			placeholder = "Type a command (see /help)";
 		}
 
+		let uploadButton = null;
+		if (this.canUploadFiles()) {
+			uploadButton = html`
+				<button
+					type="button"
+					id="composer-upload"
+					title="Upload file"
+					onClick=${this.handleUploadClick}
+				>📎</button>
+				<input
+					type="file"
+					ref=${this.fileInput}
+					multiple
+					style="display: none"
+					onChange=${this.handleFileInputChange}
+				/>
+			`;
+		}
+
 		return html`
 			<form
 				id="composer"
@@ -360,6 +399,7 @@ export default class Composer extends Component {
 					onDrop=${this.handleDrop}
 					maxlength=${this.props.maxLen}
 				/>
+				${uploadButton}
 			</form>
 		`;
 	}

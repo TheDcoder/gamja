@@ -20,6 +20,7 @@
 
 	--green: green;
 	--gray: #4a4a4a;
+	--red: #db2626;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -29,17 +30,19 @@
 		--sidebar-background: #131618;
 		--expander-background: #424446;
 		--expander-background-hover: #2a2d2f;
+
 		--button-background: #282879;
 		--button-background-hover: #00007C;
 		--button-border: #131618;
+
 		--danger-button-background: #B20000;
 		--danger-button-background-hover: red;
 		--danger-button-border: #131618;
-		--green: #53b266;
-		--gray: #979797;
 
 		--buffer-button-background-hover: #131618;
 
+		--green: #53b266;
+		--gray: #979797;
 		--red: #fb615b;
 	}
 }
@@ -365,6 +368,9 @@ button.danger:hover {
 }
 #composer-upload:hover {
 	background: var(--buffer-button-background-hover);
+}
+#composer.uploading #composer-upload {
+	color: var(--red);
 }
 
 #composer.read-only {

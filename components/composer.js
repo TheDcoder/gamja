@@ -139,7 +139,7 @@ export default class Composer extends Component {
 		return client && client.isupport.filehost() && !this.props.readOnly;
 	}
 
-	async uploadFile(file) {
+	async uploadFile(file, signal) {
 		let client = this.props.client;
 		let endpoint = client.isupport.filehost();
 
@@ -162,13 +162,12 @@ export default class Composer extends Component {
 			headers["Authorization"] = auth;
 		}
 
-		// TODO: show a loading UI while uploading
-		// TODO: show a cancel button
 		let resp = await fetch(endpoint, {
 			method: "POST",
 			body: file,
 			headers,
 			credentials: "include",
+			signal,
 		});
 
 		if (!resp.ok) {
@@ -184,20 +183,26 @@ export default class Composer extends Component {
 	}
 
 	async uploadFileList(fileList) {
+		let abortController = new AbortController();
+		this.uploadAbortController = abortController;
 		this.setState({ uploading: true });
 
 		let promises = [];
 		for (let file of fileList) {
-			promises.push(this.uploadFile(file));
+			promises.push(this.uploadFile(file, abortController.signal));
 		}
 
 		let urls;
 		try {
 			urls = await Promise.all(promises);
 		} catch (err) {
-			this.props.onError(new Error("Failed to upload files", { cause: err }));
 			this.setState({ uploading: false });
+			if (!abortController.signal.aborted) {
+				this.props.onError(new Error("Failed to upload files", { cause: err }));
+			}
 			return;
+		} finally {
+			this.uploadAbortController = null;
 		}
 
 		this.setState((state) => {
@@ -248,7 +253,11 @@ export default class Composer extends Component {
 
 	handleUploadClick(event) {
 		event.preventDefault();
-		this.fileInput.current.click();
+		if (this.state.uploading) {
+			this.uploadAbortController.abort();
+		} else {
+			this.fileInput.current.click();
+		}
 	}
 
 	async handleFileInputChange(event) {
@@ -369,13 +378,14 @@ export default class Composer extends Component {
 
 		let uploadButton = null;
 		if (this.canUploadFiles()) {
+			let uploading = this.state.uploading;
 			uploadButton = html`
 				<button
 					type="button"
 					id="composer-upload"
-					title="Upload file"
+					title=${uploading ? "Cancel upload" : "Upload file"}
 					onClick=${this.handleUploadClick}
-				>📎</button>
+				>${uploading ? "✕" : "📎"}</button>
 				<input
 					type="file"
 					ref=${this.fileInput}

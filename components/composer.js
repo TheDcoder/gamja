@@ -14,6 +14,7 @@ function encodeContentDisposition(filename) {
 export default class Composer extends Component {
 	state = {
 		text: "",
+		uploading: false,
 	};
 	textInput = createRef();
 	fileInput = createRef();
@@ -183,6 +184,8 @@ export default class Composer extends Component {
 	}
 
 	async uploadFileList(fileList) {
+		this.setState({ uploading: true });
+
 		let promises = [];
 		for (let file of fileList) {
 			promises.push(this.uploadFile(file));
@@ -193,14 +196,15 @@ export default class Composer extends Component {
 			urls = await Promise.all(promises);
 		} catch (err) {
 			this.props.onError(new Error("Failed to upload files", { cause: err }));
+			this.setState({ uploading: false });
 			return;
 		}
 
 		this.setState((state) => {
 			if (state.text) {
-				return { text: state.text + " " + urls.join(" ") };
+				return { uploading: false, text: state.text + " " + urls.join(" ") };
 			} else {
-				return { text: urls.join(" ") };
+				return { uploading: false, text: urls.join(" ") };
 			}
 		});
 		this.textInput.current.focus();
@@ -349,10 +353,14 @@ export default class Composer extends Component {
 	}
 
 	render() {
-		let className = "";
+		let classes = [];
 		if (this.props.readOnly && !this.state.text) {
-			className = "read-only";
+			classes.push("read-only");
 		}
+		if (this.state.uploading) {
+			classes.push("uploading");
+		}
+		let className = classes.join(" ");
 
 		let placeholder = "Type a message";
 		if (this.props.commandOnly) {

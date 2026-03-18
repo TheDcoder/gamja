@@ -335,7 +335,7 @@ button.danger:hover {
 	bottom: 0;
 	left: 0;
 	width: 40%;
-	height: 2px;
+	height: 1px;
 	background: linear-gradient(to right, transparent, var(--button-background) 40%, var(--button-background) 60%, transparent);
 	animation: composer-upload-progress 1s linear infinite;
 }

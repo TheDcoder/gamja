@@ -1,5 +1,24 @@
 import { html, Component, createRef } from "../lib/index.js";
 
+const uploadIcon = html`
+	<svg width="1.1em" height="1.1em" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+		<path
+			d="M4 15.5C4 17.433 4 18.4 4.8 19.2C5.6 20 6.567 20 8.5 20H15.5C17.433 20 18.4 20 19.2 19.2C20 18.4 20 17.433 20 15.5"
+			stroke="currentColor"
+			stroke-width="1.5"
+			stroke-linecap="round"
+			stroke-linejoin="round"
+		/>
+		<path
+			d="M12 15.5V4M12 4L8.25 8M12 4L15.75 8"
+			stroke="currentColor"
+			stroke-width="1.5"
+			stroke-linecap="round"
+			stroke-linejoin="round"
+		/>
+	</svg>
+`;
+
 function encodeContentDisposition(filename) {
 	// Encode filename according to RFC 5987 if necessary. Note,
 	// encodeURIComponent will percent-encode a superset of attr-char.
@@ -416,7 +435,9 @@ export default class Composer extends Component {
 					id="composer-upload"
 					title=${uploading ? "Cancel upload" : "Upload file"}
 					onClick=${this.handleUploadClick}
-				>${uploading ? "✕" : "📎"}</button>
+				>
+					${uploading ? "✕" : uploadIcon}
+				</button>
 				<input
 					type="file"
 					ref=${this.fileInput}

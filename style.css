@@ -327,26 +327,14 @@ button.danger:hover {
 	border-top: 1px solid var(--sidebar-background);
 	display: flex;
 	position: relative;
-	overflow: hidden;
 }
-#composer.uploading::after {
-	content: "";
-	position: absolute;
-	bottom: 0;
-	left: 0;
-	width: 40%;
-	height: 1px;
-	background: linear-gradient(to right, transparent, var(--button-background) 40%, var(--button-background) 60%, transparent);
-	animation: composer-upload-progress 1s linear infinite;
-}
-@keyframes composer-upload-progress {
-	from { transform: translateX(-100%); }
-	to { transform: translateX(250%); }
+@keyframes composer-spinner {
+	from { transform: rotate(0deg); }
+	to { transform: rotate(360deg); }
 }
 #composer input[type="text"] {
 	flex: 1;
 	height: 35px;
-	width: 100%;
 	box-sizing: border-box;
 	padding: 10px;
 }
@@ -355,21 +343,38 @@ button.danger:hover {
 	background: none;
 	outline: none;
 }
-#composer-upload {
-	flex-shrink: 0;
-	height: 35px;
-	width: 35px;
-	text-align: center;
-	padding: 0 8px;
+#composer-buttons {
+	display: flex;
+	align-items: center;
+	padding-right: 4px;
+	gap: 1px;
+}
+#composer-buttons button {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	padding: 3px;
 	border: none;
-	font-size: 1rem;
+	font-size: 1.25em;
 	color: inherit;
 	background: transparent;
+	border-radius: 3px;
 }
-#composer-upload:hover {
+#composer-buttons button:not([disabled]):hover {
 	background: var(--buffer-button-background-hover);
 }
-#composer.uploading #composer-upload {
+#composer-spinner .x-icon {
+	display: none;
+}
+#composer-spinner .spinner-icon {
+	display: block;
+	animation: composer-spinner 600ms linear infinite;
+}
+#composer-spinner:hover .spinner-icon {
+	display: none;
+}
+#composer-spinner:hover .x-icon {
+	display: block;
 	color: var(--red);
 }
 #composer.dragging {

@@ -1,21 +1,24 @@
 import { html, Component, createRef } from "../lib/index.js";
 
 const uploadIcon = html`
-	<svg width="1.1em" height="1.1em" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-		<path
-			d="M4 15.5C4 17.433 4 18.4 4.8 19.2C5.6 20 6.567 20 8.5 20H15.5C17.433 20 18.4 20 19.2 19.2C20 18.4 20 17.433 20 15.5"
-			stroke="currentColor"
-			stroke-width="1.5"
-			stroke-linecap="round"
-			stroke-linejoin="round"
-		/>
-		<path
-			d="M12 15.5V4M12 4L8.25 8M12 4L15.75 8"
-			stroke="currentColor"
-			stroke-width="1.5"
-			stroke-linecap="round"
-			stroke-linejoin="round"
-		/>
+	<svg width="1em" height="1em" viewBox="0 0 24 24"
+		fill="none" xmlns="http://www.w3.org/2000/svg">
+		<path d="M12 5L12 19M5 12L19 12" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+	</svg>
+`;
+
+const spinnerIcon = html`
+	<svg class="spinner-icon" width="1em" height="1em"
+		viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+		<path d="M12 6a6 6 0 0 1 0 12" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+	</svg>
+`
+
+const xIcon = html`
+	<svg class="x-icon" width="1em" height="1em" viewBox="0 0 24 24"
+		fill="none" xmlns="http://www.w3.org/2000/svg">
+		<path d="M7 7L17 17M17 7L7 17" stroke="currentColor" stroke-width="1.5"
+			stroke-linecap="round" stroke-linejoin="round"/>
 	</svg>
 `;
 
@@ -40,6 +43,8 @@ export default class Composer extends Component {
 	fileInput = createRef();
 	lastAutocomplete = null;
 	dragDepth = 0;
+	uploadCount = 0;
+	uploadAbortController = null;
 
 	constructor(props) {
 		super(props);
@@ -55,6 +60,7 @@ export default class Composer extends Component {
 		this.handleWindowKeyDown = this.handleWindowKeyDown.bind(this);
 		this.handleWindowPaste = this.handleWindowPaste.bind(this);
 		this.handleUploadClick = this.handleUploadClick.bind(this);
+		this.handleCancelClick = this.handleCancelClick.bind(this);
 		this.handleFileInputChange = this.handleFileInputChange.bind(this);
 	}
 
@@ -206,33 +212,40 @@ export default class Composer extends Component {
 	}
 
 	async uploadFileList(fileList) {
-		let abortController = new AbortController();
-		this.uploadAbortController = abortController;
+		if (!this.uploadAbortController) {
+			this.uploadAbortController = new AbortController();
+		}
+		let signal = this.uploadAbortController.signal;
+		this.uploadCount++;
 		this.setState({ uploading: true });
 
 		let promises = [];
 		for (let file of fileList) {
-			promises.push(this.uploadFile(file, abortController.signal));
+			promises.push(this.uploadFile(file, signal));
 		}
 
 		let urls;
 		try {
 			urls = await Promise.all(promises);
 		} catch (err) {
-			this.setState({ uploading: false });
-			if (!abortController.signal.aborted) {
+			if (!signal.aborted) {
 				this.props.onError(new Error("Failed to upload files", { cause: err }));
 			}
 			return;
 		} finally {
-			this.uploadAbortController = null;
+			this.uploadCount--;
+			if (this.uploadCount === 0) {
+				this.uploadAbortController = null;
+				this.setState({ uploading: false });
+			}
 		}
 
 		this.setState((state) => {
+			let uploading = this.uploadCount > 0;
 			if (state.text) {
-				return { uploading: false, text: state.text + " " + urls.join(" ") };
+				return { uploading, text: state.text + " " + urls.join(" ") };
 			} else {
-				return { uploading: false, text: urls.join(" ") };
+				return { uploading, text: urls.join(" ") };
 			}
 		});
 		this.textInput.current.focus();
@@ -300,11 +313,12 @@ export default class Composer extends Component {
 
 	handleUploadClick(event) {
 		event.preventDefault();
-		if (this.state.uploading) {
-			this.uploadAbortController.abort();
-		} else {
-			this.fileInput.current.click();
-		}
+		this.fileInput.current.click();
+	}
+
+	handleCancelClick(event) {
+		event.preventDefault();
+		this.uploadAbortController.abort();
 	}
 
 	async handleFileInputChange(event) {
@@ -430,14 +444,26 @@ export default class Composer extends Component {
 		if (this.canUploadFiles()) {
 			let uploading = this.state.uploading;
 			uploadButton = html`
-				<button
-					type="button"
-					id="composer-upload"
-					title=${uploading ? "Cancel upload" : "Upload file"}
-					onClick=${this.handleUploadClick}
-				>
-					${uploading ? "✕" : uploadIcon}
-				</button>
+				<div id="composer-buttons">
+					${uploading && html`
+						<button
+							type="button"
+							id="composer-spinner"
+							title="Cancel upload"
+							onClick=${this.handleCancelClick}
+						>
+							${spinnerIcon}${xIcon}
+						</button>
+					`}
+					<button
+						type="button"
+						id="composer-upload"
+						title="Upload file"
+						onClick=${this.handleUploadClick}
+					>
+						${uploadIcon}
+					</button>
+				</div>
 				<input
 					type="file"
 					ref=${this.fileInput}

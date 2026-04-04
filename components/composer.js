@@ -95,8 +95,15 @@ export default class Composer extends Component {
 		this.setState({ text: "" });
 	}
 
+	/** @param {KeyboardEvent} event  */
 	handleInputKeyDown(event) {
 		let input = event.target;
+
+		// Submit on Enter, newline on Shift+Enter.
+		if (event.key === "Enter" && !event.shiftKey) {
+			this.handleSubmit(event);
+			return;
+		}
 
 		if (!this.props.autocomplete || event.key !== "Tab") {
 			return;
@@ -118,7 +125,7 @@ export default class Composer extends Component {
 
 			let wordStart;
 			for (wordStart = carretPos - 1; wordStart >= 0; wordStart--) {
-				if (text[wordStart] === " ") {
+				if (text[wordStart] === " " || text[wordStart] === "\n") {
 					break;
 				}
 			}
@@ -126,7 +133,7 @@ export default class Composer extends Component {
 
 			let wordEnd;
 			for (wordEnd = carretPos; wordEnd < text.length; wordEnd++) {
-				if (text[wordEnd] === " ") {
+				if (text[wordEnd] === " " || text[wordEnd] === "\n") {
 					break;
 				}
 			}
@@ -427,6 +434,39 @@ export default class Composer extends Component {
 		this.textInput.current.focus();
 	}
 
+	setComposerHeight() {
+		/** @type {HTMLElement} */
+		const textInput = this.textInput.current;
+		if (!textInput) {
+			return;
+		}
+
+		// I'd much prefer if this didn't exist, but, it is what it is: To
+		// calculate the right size of the content of the composer text area
+		// without moving any other element of the page, we will pin down its
+		// parents height.  We will always have a parent since textInput is
+		// wrapped in a div, but the type system does not know that, ergo the
+		// redundant 'if's.
+		const parent = textInput.parentElement;
+		const parentOldHeight = parent?.style.height ?? "";
+		if (parent) {
+			// Fix the height in place.
+			parent.style.height = `${parent.clientHeight}px`;
+		}
+		// Then, we let the textInput size vary.  This will collapse the height
+		// to the number of lines set in 'rows'.
+		textInput.style.height = "";
+		// Then, the browser will synchronously update scrollHeight.  We will
+		// set height to the scrollHeight.  This means that the textarea will
+		// be large enough to contain *all* contents, and then clamped back
+		// down to the right size by the max-height property set in styles.css.
+		textInput.style.height = `${textInput.scrollHeight}px`;
+		// Then, remove the pin.
+		if (parent) {
+			parent.style.height = parentOldHeight;
+		}
+	}
+
 	render() {
 		let classes = [];
 		if (this.props.readOnly && !this.state.text) {
@@ -478,6 +518,7 @@ export default class Composer extends Component {
 			`;
 		}
 
+		this.setComposerHeight();
 		return html`
 			<form
 				id="composer"
@@ -489,18 +530,19 @@ export default class Composer extends Component {
 				onDragOver=${this.handleDragOver}
 				onDrop=${this.handleDrop}
 			>
-				<input
-					type="text"
-					name="text"
-					ref=${this.textInput}
-					value=${this.state.text}
-					autocomplete="off"
-					placeholder=${placeholder}
-					enterkeyhint="send"
-					onKeyDown=${this.handleInputKeyDown}
-					onPaste=${this.handleInputPaste}
-					maxlength=${this.props.maxLen}
-				/>
+				<div id="composer-editor-wrapper">
+					<textarea
+						name="text"
+						rows="1"
+						ref=${this.textInput}
+						value=${this.state.text}
+						autocomplete="off"
+						placeholder=${placeholder}
+						enterkeyhint="send"
+						onKeyDown=${this.handleInputKeyDown}
+						onPaste=${this.handleInputPaste}
+					/>
+				</div>
 				${uploadButton}
 			</form>
 		`;

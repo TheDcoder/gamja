@@ -335,13 +335,34 @@ button.danger:hover {
 	from { transform: rotate(0deg); }
 	to { transform: rotate(360deg); }
 }
-#composer input[type="text"] {
-	flex: 1;
-	height: 35px;
-	box-sizing: border-box;
-	padding: 10px;
+#composer #composer-editor-wrapper {
+	width: 100%;
 }
-#composer input[type="text"], #composer input[type="text"]:focus {
+#composer textarea {
+	flex: 1;
+	/* Permit three lines of text.  Since 'lh' is baseline 2023, we also provide a
+	   fallback.  Per MDN, line-height of 'normal' corresponds to a value
+	   depending on the font and browser, but, "Desktop browsers (including
+	   Firefox) use a default value of roughly 1.2, depending on the element's
+	   font-family".  Assuming 1.2 is good enough for the fallback.
+
+	   Note that the 10px is intentionally duplicated instead of being made a
+	   var.  For some reason, calc(1<invalid unit> + var(...)) results in
+	   'none', whereas calc(1<invalid unit> + <value of var>) results in the
+	   property assignment being skipped.  I can't imagine why.
+
+	   https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/Properties/line-height
+	   https://caniuse.com/?search=lh  */
+	padding: 10px;
+	max-height: calc(3 * 1.2 * 1em + 2 * 10px);
+	max-height: calc(3lh  + 2 * 10px);
+
+	box-sizing: border-box;
+	resize: none;
+	color: var(--main-color);
+	width: 100%;
+}
+#composer textarea, #composer textarea:focus {
 	border: none;
 	background: none;
 	outline: none;

@@ -159,7 +159,7 @@ class LogLine extends Component {
 					${createNick(msg.prefix.name)}
 					<span class="nick-caret" aria-hidden="true">${suffix}</span>
 					${" "}
-					${content}
+					<div class="message-text">${content}</div>
 				`;
 			}
 

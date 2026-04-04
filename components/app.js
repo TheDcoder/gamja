@@ -23,6 +23,7 @@ import { SERVER_BUFFER, BufferType, ReceiptType, ServerStatus, Unread, BufferEve
 import commands from "../commands.js";
 import { setup as setupKeybindings } from "../keybindings.js";
 import * as store from "../store.js";
+/** @import { OutgoingIRCMessage } from "../lib/irc-types.js";  */
 
 const baseConfig = {
 	server: {},
@@ -215,6 +216,7 @@ export default class App extends Component {
 	};
 	debug = !isProduction();
 	config = { ...baseConfig };
+	/** @type {Map<number, Client>} */
 	clients = new Map();
 	endOfHistory = new Map();
 	receipts = new Map();
@@ -1701,7 +1703,10 @@ export default class App extends Component {
 
 		if (!cmd.multiline && s.indexOf("\n") >= 0) {
 			throw new MessageCompositionError(
-				"That command cannot be multiline.",
+				"That command cannot be multiline."
+					+ " If you intend to send a multiline message"
+					+ " starting with a slash, prefix the first"
+					+ " line with an extra slash.",
 			);
 		}
 
@@ -1715,7 +1720,7 @@ export default class App extends Component {
 	}
 
 	/**
-	 * Send `text`, as `command`, to `target`.
+	 * Send `text`, a possibly multiline message, as `command`, to `target`.
 	 *
 	 * @param {String} target Where to send the message
 	 * @param {string} text Message contents
@@ -1730,18 +1735,132 @@ export default class App extends Component {
 		let serverID = State.getActiveServerID(this.state);
 		let client = this.clients.get(serverID);
 
-		let msg = { command, params: [target, text] };
-		client.sendRateLimited(msg).then(() => {
+		if (!client) {
+			// Should not be possible.
+			throw new Error("No active client?!");
+		}
+
+		const lines = text.split("\n");
+		if (client.supportsMultiline()) {
+			this.sendMultiline(target, lines, command);
+			return;
+		}
+
+		const maxLineLen = irc.getMaxPrivmsgLen(
+			client.isupport, client.nick, target, command,
+		);
+		for (const line of lines) {
+			for (const { line: outgoingLine } of irc.multilineChunkLine(maxLineLen, line)) {
+				const msg = {
+					command,
+					params: [target, outgoingLine === "" ? " " : outgoingLine],
+				};
+				client.sendRateLimited(msg).then(() => {
+					if (!client.caps.enabled.has("echo-message")) {
+						// Safe to modify, sent already.
+						msg.prefix = { name: client.nick };
+						this.handleChatMessage(serverID, target, msg);
+					}
+				});
+			}
+		}
+	}
+
+	/**
+	 * Send `lines`, the lines of a message semantically joined by newlines
+	 * (but without trailing newlines), as a single `draft/multiline` message.
+	 * Presumes `draft/multiline` is supported.
+	 *
+	 * @param {String} target Where to send the message
+	 * @param {String[]} lines Lines of the message.
+	 * @param {"PRIVMSG" | "NOTICE"} command Message command.
+	 */
+	sendMultiline(target, lines, command) {
+		let serverID = State.getActiveServerID(this.state);
+		let client = this.clients.get(serverID);
+
+		if (!client) {
+			// Should not be possible.
+			throw new Error("No active client?!");
+		}
+
+		const maxLineLen = irc.getMaxPrivmsgLen(
+			client.isupport, client.nick, target, command,
+		);
+		/** @type {OutgoingIRCMessage[]} */
+		const outgoingMessages = [];
+		const batchTag = client.makeBatchTag();
+		const { maxLines, maxBytes } = client.getMultilineParameters();
+
+		let batchByteCount = 0;
+		for (const line of lines) {
+			for (const chunk of irc.multilineChunkLine(maxLineLen, line)) {
+				batchByteCount += chunk.bytes;
+
+				/* For each line but the first, we need to count the newline
+				   before it also.  */
+				if (outgoingMessages.length > 0 && !chunk.concat) {
+					batchByteCount++;
+				}
+
+				if (batchByteCount > maxBytes) {
+					throw new MessageCompositionError(
+						"Cannot send: message too long",
+					);
+				}
+
+				outgoingMessages.push({
+					tags: {
+						batch: batchTag,
+						...(chunk.concat ? {
+							"draft/multiline-concat": null,
+						} : {}),
+					},
+					command,
+					params: [target, chunk.line],
+				});
+
+				if (outgoingMessages.length > maxLines) {
+					throw new MessageCompositionError(
+						"Cannot send: message has too many lines",
+					);
+				}
+			}
+		}
+
+		// If only one message is going out, a batch is overkill.
+		let sendPromise;
+		if (outgoingMessages.length === 1) {
+			const m = outgoingMessages[0];
+			delete m.tags.batch;
+			sendPromise = client.sendRateLimited(m);
+		} else {
+			sendPromise = client.sendRateLimited([
+				{
+					command: "BATCH",
+					params: [`+${batchTag}`, "draft/multiline", target],
+				},
+				...outgoingMessages,
+				{
+					command: "BATCH",
+					params: [`-${batchTag}`],
+				},
+			]);
+		}
+
+		sendPromise.then(() => {
 			if (!client.caps.enabled.has("echo-message")) {
-				// Safe to modify, sent already.
+				const msg = irc.multilineMergeBatch(outgoingMessages);
 				msg.prefix = { name: client.nick };
 				this.handleChatMessage(serverID, target, msg);
 			}
 		});
-
 	}
 
+	/** @param {String} text */
 	handleComposerSubmit(text) {
+		// Remove trailing whitespace and leading empty lines.
+		text = text.replace(/(\s+$)|(^(\s*?\n)*)/g, "");
 		if (!text) {
 			return;
 		}
@@ -2407,12 +2526,8 @@ export default class App extends Component {
 		}
 
 		let commandOnly = false;
-		let privmsgMaxLen;
 		if (activeBuffer && activeBuffer.type === BufferType.SERVER) {
 			commandOnly = true;
-		} else if (activeBuffer) {
-			let client = this.clients.get(activeBuffer.server);
-			privmsgMaxLen = irc.getMaxPrivmsgLen(client.isupport, client.nick, activeBuffer.name);
 		}
 
 		let app = html`
@@ -2465,7 +2580,6 @@ export default class App extends Component {
 				onError=${this.showError}
 				autocomplete=${this.autocomplete}
 				commandOnly=${commandOnly}
-				maxLen=${privmsgMaxLen}
 			/>
 			${dialog}
 			${error}

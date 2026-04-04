@@ -453,6 +453,12 @@ details summary[role="button"] {
 	white-space: pre-wrap;
 	overflow: auto;
 }
+#buffer .logline .message-text {
+	display: inline-block;
+	vertical-align: text-top;
+	overflow-wrap: break-word;
+}
+
 #buffer .talk, #buffer .motd, #buffer .nag {
 	color: var(--main-color);
 }

@@ -33,6 +33,16 @@ function encodeContentDisposition(filename) {
 	}
 }
 
+/**
+ * Indicates an error in user input that should not clear user input.
+ */
+export class MessageCompositionError extends Error {
+	constructor(...params) {
+		super(...params);
+		this.name = "MessageCompositionError";
+	}
+}
+
 export default class Composer extends Component {
 	state = {
 		text: "",
@@ -73,7 +83,15 @@ export default class Composer extends Component {
 
 	handleSubmit(event) {
 		event.preventDefault();
-		this.props.onSubmit(this.state.text);
+		try {
+			this.props.onSubmit(this.state.text);
+		} catch (e) {
+			if (e instanceof MessageCompositionError) {
+				this.props.onError(e.message);
+				return;
+			}
+			throw e;
+		}
 		this.setState({ text: "" });
 	}
 

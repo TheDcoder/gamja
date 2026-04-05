@@ -23,6 +23,7 @@ import { SERVER_BUFFER, BufferType, ReceiptType, ServerStatus, Unread, BufferEve
 import commands from "../commands.js";
 import { setup as setupKeybindings } from "../keybindings.js";
 import * as store from "../store.js";
+import TypingIndicator from "./typing-indicator.js";
 
 const baseConfig = {
 	server: {},
@@ -259,6 +260,9 @@ export default class App extends Component {
 		this.handleSwitchSubmit = this.handleSwitchSubmit.bind(this);
 		this.handleWindowFocus = this.handleWindowFocus.bind(this);
 		this.handleWindowHashChange = this.handleWindowHashChange.bind(this);
+		this.typingTickCb = (
+			() => this.setState((state) => State.typingTick(state))
+		);
 
 		this.state.settings = {
 			...this.state.settings,
@@ -852,7 +856,13 @@ export default class App extends Component {
 		}
 
 		let bufID = { server: serverID, name: bufName };
-		this.setState((state) => State.addMessage(state, msg, bufID));
+		this.setState((state) => State.addMessage(
+			state,
+			msg,
+			bufID,
+			client,
+			this.typingTickCb,
+		));
 		this.setBufferState(bufID, (buf) => {
 			// TODO: set unread if scrolled up
 			let unread = buf.unread;
@@ -1007,6 +1017,10 @@ export default class App extends Component {
 				return [target];
 			}
 			return [SERVER_BUFFER];
+			// TAGMSGs are routed identically to PRIVMSGs and NOTICEs, but the
+			// receiving buffer won't display them.  It may, however, update
+			// state, such as for `+typing` TAGMSGs.
+		case "TAGMSG":
 		case "NOTICE":
 		case "PRIVMSG":
 			target = msg.params[0];
@@ -1031,8 +1045,8 @@ export default class App extends Component {
 				}
 			}
 
-			// Don't open a new buffer if this is just a NOTICE or a garbage
-			// CTCP message
+			// Don't open a new buffer if this is just a NOTICE, TAGMSG or a
+			// garbage CTCP message
 			let openNewBuffer = true;
 			if (msg.command !== "PRIVMSG") {
 				openNewBuffer = false;
@@ -1155,7 +1169,6 @@ export default class App extends Component {
 		case "PING":
 		case "PONG":
 		case "BATCH":
-		case "TAGMSG":
 		case "CHATHISTORY":
 		case "ACK":
 		case "BOUNCER":
@@ -1177,7 +1190,15 @@ export default class App extends Component {
 
 		let destBuffers = this.routeMessage(serverID, msg);
 
-		this.setState((state) => State.handleMessage(state, msg, serverID, client));
+		this.setState(
+			(state) => State.handleMessage(
+				state,
+				msg,
+				serverID,
+				client,
+				this.typingTickCb,
+			),
+		);
 
 		let target, channel;
 		switch (msg.command) {
@@ -1899,7 +1920,13 @@ export default class App extends Component {
 			let destBuffers = this.routeMessage(buf.server, msg);
 			for (let bufName of destBuffers) {
 				let bufID = { server: buf.server, name: bufName };
-				this.setState((state) => State.addMessage(state, msg, bufID));
+				this.setState((state) => State.addMessage(
+					state,
+					msg,
+					bufID,
+					client,
+					this.typingTickCb,
+				));
 			}
 		}
 	}
@@ -2387,6 +2414,8 @@ export default class App extends Component {
 			privmsgMaxLen = irc.getMaxPrivmsgLen(client.isupport, client.nick, activeBuffer.name);
 		}
 
+		const showTyping = this.state.settings.enableTypingIndicators && activeClient?.supportsTyping();
+
 		let app = html`
 			<section
 				id="buffer-list"
@@ -2417,6 +2446,7 @@ export default class App extends Component {
 			>
 				<section id="buffer" ref=${this.buffer} tabindex="-1" role="log">
 					<${Buffer}
+						disableBottomPadding=${showTyping}
 						buffer=${activeBuffer}
 						server=${activeServer}
 						settings=${this.state.settings}
@@ -2429,6 +2459,21 @@ export default class App extends Component {
 				</section>
 			</>
 			${memberList}
+			${showTyping && html`
+				<${TypingIndicator}
+					server=${activeServer}
+					typingNicks=${
+						Array.from(activeBuffer.typing.entries())
+							.filter(([n]) => !activeClient.isMyNick(n))
+							.map(([n, s]) => ([n, s.state]))
+							.sort(([_n1, s1], [_n2, s2]) => (
+								/* Sort elements such that active ones come
+								   first.  */
+								Number(s2 === "active") - Number(s1 === "active")
+							))
+					}
+				 />
+			`}
 			<${Composer}
 				ref=${this.composer}
 				client=${activeClient}

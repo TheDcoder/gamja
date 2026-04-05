@@ -15,10 +15,12 @@ function djb2(s) {
 	return hash;
 }
 
-function Nick(props) {
+export function Nick(props) {
 	function handleClick(event) {
 		event.preventDefault();
-		props.onClick();
+		if (props.onClick) {
+			props.onClick();
+		}
 	}
 
 	let title;
@@ -26,12 +28,17 @@ function Nick(props) {
 		title = stripANSI(props.user.realname);
 	}
 
+	let extraClasses = "";
+	if (props.dimmed) {
+		extraClasses = " dimmed";
+	}
+
 	let colorIndex = djb2(props.nick) % 16 + 1;
 	return html`
 		<a
 			href=${irc.formatURL({ entity: props.nick })}
 			title=${title}
-			class="nick nick-${colorIndex}"
+			class="nick nick-${colorIndex} ${extraClasses}"
 			onClick=${handleClick}
 		>${props.nick}</a>
 	`;
@@ -846,8 +853,10 @@ export default class Buffer extends Component {
 		});
 		children.push(createFoldGroup(foldMessages));
 
+		const extraClass = this.props.disableBottomPadding ? "pb-0" : "";
+
 		return html`
-			<div class="logline-list" role="list">
+			<div class="logline-list ${extraClass}" role="list">
 				${children}
 			</div>
 		`;

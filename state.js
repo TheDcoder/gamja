@@ -1,6 +1,8 @@
 import * as irc from "./lib/irc.js";
 import Client from "./lib/client.js";
 import { createContext } from "./lib/index.js";
+import { TYPING_ACTIVE_STATE_TIMEOUT, TYPING_PAUSED_STATE_TIMEOUT } from "./lib/local-typing-state.js";
+import TheDeadlineManager from "./lib/deadlines.js";
 
 export const SERVER_BUFFER = "*";
 
@@ -318,6 +320,80 @@ export function validateSettings(settings) {
 	return result;
 }
 
+/**
+ * @template K, V, Vp
+ * @param {Map<K, V>} map Map to process.
+ * @param {(value: V, key: K) => Vp | symbol} updater Updater function.
+ * @returns {Map<K, Vp>} `map`, except with each value `v` being the result of
+ * `updater(v)`.  If the updater returns `updateMapValues.DELETE`, the key is
+ * unset.
+ */
+function updateMapValues(map, updater) {
+	const m = new Map();
+	for (const [k, v] of map.entries()) {
+		const updated = updater(v, k);
+		if (updated !== updateMapValues.DELETE) {
+			m.set(k, updated);
+		}
+	}
+	return m;
+}
+updateMapValues.DELETE = Symbol("DELETE");
+
+/**
+ * Handle `msg` to update typing state in `buf`.  Returns partial
+ * object for updating `buf` on client `client`.
+ */
+function handleAsTypingMessage(buf, client, msg, typingTickCb) {
+	/* NICK is special.  */
+	const typing = new irc.CaseMapMap(buf.typing, client.cm);
+	if (msg.command === "NICK") {
+		const typingState = typing.get(msg.prefix.name);
+		if (!typingState) {
+			return null;
+		}
+		typing.delete(msg.prefix.name);
+		typing.set(msg.params[0], typingState);
+		return { typing };
+	}
+
+	let state = "done";
+	if (msg.command === "TAGMSG") {
+		state = msg.tags["+typing"];
+		/* Ignore invalid messages.  */
+		if (!(state === "active"
+			  || state === "paused"
+			  || state === "done")) {
+			return null;
+		}
+	}
+
+	// Remove old deadline, if any.
+	const oldState = typing.get(msg.prefix.name);
+	oldState?.doneDeadline?.cancel();
+
+	if (state === "done") {
+		typing.delete(msg.prefix.name);
+	} else {
+		const now = performance.now();
+		const stateTimeout = (
+			state === "paused"
+				? TYPING_PAUSED_STATE_TIMEOUT
+				: TYPING_ACTIVE_STATE_TIMEOUT
+		);
+		const doneDeadline = TheDeadlineManager.schedule(
+			typingTickCb,
+			now + stateTimeout,
+		);
+		typing.set(
+			msg.prefix.name,
+			{ state, doneDeadline },
+		);
+	}
+	return { typing };
+}
+
+
 export const State = {
 	create() {
 		return {
@@ -454,6 +530,9 @@ export const State = {
 			redacted: new Set(),
 			unread: Unread.NONE,
 			prevReadReceipt: null,
+			// nick => { doneDeadline, state }.  Constructed only in
+			// handleAsTypingMessage.
+			typing: new irc.CaseMapMap(null, client.cm),
 		});
 		bufferList = bufferList.sort((a, b) => compareBuffers(state, a, b));
 		let buffers = new Map(bufferList.map((buf) => [buf.id, buf]));
@@ -472,7 +551,11 @@ export const State = {
 		bouncerNetworks.delete(id);
 		return { bouncerNetworks };
 	},
-	handleMessage(state, msg, serverID, client) {
+	/**
+	 * @param {Function} typingTickCb Function to call to tick the typing state via
+	 * ``State.typingTick``.
+	 */
+	handleMessage(state, msg, serverID, client, typingTickCb) {
 		function updateServer(updater) {
 			return State.updateServer(state, serverID, updater);
 		}
@@ -643,7 +726,11 @@ export const State = {
 
 				let joined = buf.joined && !client.isMyNick(msg.prefix.name);
 
-				return { members, joined };
+				return {
+					members,
+					joined,
+					...handleAsTypingMessage(buf, client, msg, typingTickCb),
+				};
 			});
 		case "KICK":
 			channel = msg.params[0];
@@ -655,7 +742,11 @@ export const State = {
 
 				let joined = buf.joined && !client.isMyNick(nick);
 
-				return { members, joined };
+				return {
+					members,
+					joined,
+					...handleAsTypingMessage(buf, client, msg, typingTickCb),
+				};
 			});
 		case "QUIT":
 			buffers = new Map(state.buffers);
@@ -668,7 +759,11 @@ export const State = {
 				}
 				let members = new irc.CaseMapMap(buf.members);
 				members.delete(msg.prefix.name);
-				buffers.set(buf.id, { ...buf, members });
+				buffers.set(buf.id, {
+					...buf,
+					members,
+					...handleAsTypingMessage(buf, client, msg, typingTickCb),
+				});
 			});
 			state = { ...state, buffers };
 
@@ -696,7 +791,11 @@ export const State = {
 				let members = new irc.CaseMapMap(buf.members);
 				members.set(newNick, membership);
 				members.delete(msg.prefix.name);
-				buffers.set(buf.id, { ...buf, members });
+				buffers.set(buf.id, {
+					...buf,
+					members,
+					...handleAsTypingMessage(buf, client, msg, typingTickCb),
+				});
 			});
 			state = { ...state, buffers };
 
@@ -784,13 +883,50 @@ export const State = {
 			return state;
 		}
 	},
-	addMessage(state, msg, bufID) {
+	addMessage(state, msg, bufID, client, typingTickCb) {
 		lastMessageKey++;
 		msg.key = lastMessageKey;
 
 		return State.updateBuffer(state, bufID, (buf) => {
-			let messages = insertMessage(buf.messages, msg);
-			return { messages };
+			let messages = buf.messages;
+			// We get TAGMSGs routed here, but we don't actually ever want to
+			// display them.
+			if (msg.command !== "TAGMSG") {
+				messages = insertMessage(buf.messages, msg);
+			}
+			let typingUpdate = null;
+			if (msg.command === "PRIVMSG"
+				|| msg.command === "NOTICE"
+				|| msg.command === "TAGMSG") {
+				typingUpdate = handleAsTypingMessage(
+					buf,
+					client,
+					msg,
+					typingTickCb,
+				);
+			}
+			return {
+				messages,
+				...typingUpdate,
+			};
 		});
+	},
+	/** Call every half-second to update time-based state.  */
+	typingTick(state) {
+		return {
+			...state,
+			/* Update typing state.  TODO(arsen): can buffers or typing be
+			   undefined?  */
+			buffers: updateMapValues(state.buffers, (buffer) => ({
+				...buffer,
+				typing: updateMapValues(buffer.typing, (tstate) => {
+					const now = performance.now() + TheDeadlineManager.resolution;
+					if (now >= tstate.doneDeadline.triggerAt) {
+						return updateMapValues.DELETE;
+					}
+					return tstate;
+				}),
+			})),
+		};
 	},
 };

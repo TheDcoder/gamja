@@ -60,7 +60,7 @@ html, body {
 
 body {
 	display: grid;
-	grid-template-rows: auto 1fr max-content;
+	grid-template-rows: auto 1fr max-content max-content;
 	grid-template-columns: max-content 1fr max-content;
 	font-family: monospace;
 }
@@ -115,7 +115,7 @@ button.danger:hover {
 
 	background-color: var(--sidebar-background);
 	grid-column: 1;
-	grid-row: 1 / 4;
+	grid-row: 1 / 5;
 
 	display: flex;
 	flex-direction: row;
@@ -251,8 +251,20 @@ button.danger:hover {
 	outline: none;
 }
 
+#typing-indicator {
+	background-color: var(--main-background);
+	color: var(--gray);
+	box-sizing: content-box;
+	height: 1lh;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	padding: 0 10px 0.5ex 10px;
+	grid-row: 3;
+	grid-column: 2;
+}
+
 #member-list {
-	grid-row: 1 / 4;
 	grid-column: 3;
 	width: 100%;
 	height: 100%;
@@ -325,7 +337,7 @@ button.danger:hover {
 #composer {
 	color: var(--main-color);
 	background: var(--main-background);
-	grid-row: 3;
+	grid-row: 4;
 	grid-column: 2 / 3;
 	border-top: 1px solid var(--sidebar-background);
 	display: flex;
@@ -466,53 +478,57 @@ details summary[role="button"] {
 	color: yellow;
 	background-color: #c700ff;
 }
-#buffer .nick-1 {
+.nick.nick-1 {
 	color: #f25e0d;
 }
-#buffer .nick-2 {
+.nick.nick-2 {
 	color: #e43611;
 }
-#buffer .nick-3 {
+.nick.nick-3 {
 	color: #f98a11;
 }
-#buffer .nick-4 {
+.nick.nick-4 {
 	color: #b4a700;
 }
-#buffer .nick-5 {
+.nick.nick-5 {
 	color: #89bd3b;
 }
-#buffer .nick-6 {
+.nick.nick-6 {
 	color: #4ea847;
 }
-#buffer .nick-7 {
+.nick.nick-7 {
 	color: #287e52;
 }
-#buffer .nick-8 {
+.nick.nick-8 {
 	color: #117873;
 }
-#buffer .nick-9 {
+.nick.nick-9 {
 	color: #0083a7;
 }
-#buffer .nick-10 {
+.nick.nick-10 {
 	color: #2a6596;
 }
-#buffer .nick-11 {
+.nick.nick-11 {
 	color: #385189;
 }
-#buffer .nick-12 {
+.nick.nick-12 {
 	color: #434078;
 }
-#buffer .nick-13 {
+.nick.nick-13 {
 	color: #5e4279;
 }
-#buffer .nick-14 {
+.nick.nick-14 {
 	color: #7a447a;
 }
-#buffer .nick-15 {
+.nick.nick-15 {
 	color: #e92980;
 }
-#buffer .nick-16 {
+.nick.nick-16 {
 	color: #ec273e;
+}
+
+.nick.dimmed {
+	opacity: 65%;
 }
 
 #buffer .separator {
@@ -737,22 +753,22 @@ ul.switcher-list .server {
 		color: #efa3aa;
 	}
 
-	#buffer .nick-8 {
+	.nick.nick-8 {
 		color: #6bccc7;
 	}
-	#buffer .nick-10 {
+	.nick.nick-10 {
 		color: #6296c1;
 	}
-	#buffer .nick-11 {
+	.nick.nick-11 {
 		color: #c6b5df;
 	}
-	#buffer .nick-12 {
+	.nick.nick-12 {
 		color: #9995df;
 	}
-	#buffer .nick-13 {
+	.nick.nick-13 {
 		color: #8b62b3;
 	}
-	#buffer .nick-15 {
+	.nick.nick-15 {
 		color: #e3418b;
 	}
 
@@ -809,4 +825,8 @@ ul.switcher-list .server {
 	#buffer-list li a, #member-list li a {
 		padding: 7px 10px;
 	}
+}
+
+.pb-0, #buffer .pb-0 {
+	padding-bottom: 0;
 }

@@ -24,6 +24,8 @@ import commands from "../commands.js";
 import { setup as setupKeybindings } from "../keybindings.js";
 import * as store from "../store.js";
 import TypingIndicator from "./typing-indicator.js";
+import TypingState from "../lib/local-typing-state.js";
+/** @import { TypingStateState } from "../lib/local-typing-state-types" */
 
 const baseConfig = {
 	server: {},
@@ -229,6 +231,9 @@ export default class App extends Component {
 	messageNotifications = new Set();
 	baseTitle = null;
 	lastFocusPingDate = null;
+
+	/** @type {TypingState | null} */
+	typingState = null;
 
 	constructor(props) {
 		super(props);
@@ -583,6 +588,11 @@ export default class App extends Component {
 
 	switchBuffer(id) {
 		let buf, isInitialSwitch;
+
+		if (this.typingState) {
+			this.typingState.bufferChange();
+		}
+
 		this.setState((state) => {
 			buf = State.getBuffer(state, id);
 			if (!buf) {
@@ -928,6 +938,12 @@ export default class App extends Component {
 			this.setServerState(serverID, { status: client.status });
 			switch (client.status) {
 			case Client.Status.DISCONNECTED:
+				if (this.typingState) {
+					const buf = this.state.buffers.get(this.state.activeBuffer);
+					if (buf && buf.server === serverID) {
+						this.typingState.disconnect();
+					}
+				}
 				this.setServerState(serverID, { account: null });
 				this.setState((state) => {
 					let buffers = new Map(state.buffers);
@@ -2103,6 +2119,12 @@ export default class App extends Component {
 	handleSettingsChange(settings) {
 		store.settings.put(settings);
 		this.setState({ settings });
+
+		if (settings.enableTypingIndicators) {
+			this.typingState = new TypingState((s) => this.#doTypingMessage(s));
+		} else {
+			this.typingState = null;
+		}
 	}
 
 	handleSettingsDisconnect() {
@@ -2189,6 +2211,28 @@ export default class App extends Component {
 		document.title = this.baseTitle;
 		window.removeEventListener("focus", this.handleWindowFocus);
 		window.removeEventListener("hashchange", this.handleWindowHashChange);
+	}
+
+	/**
+	 * @param {TypingStateState} newTypingState Typing state being moved into,
+	 * if any.
+	 */
+	#doTypingMessage(newTypingState) {
+		const buf = this.state.buffers.get(this.state.activeBuffer);
+		if (buf && (buf.type !== BufferType.SERVER)) {
+			const client = this.clients.get(buf.server);
+			if (client.supportsTyping()) {
+				/* Send updates only if typing is available.  If not, then it
+				 * is OK to silently drop these, and we won't get desync,
+				 * since we always reset typing to done when switching buffers
+				 * (and, hence, servers).
+				 */
+				client.sendTypingUpdate(buf.name, newTypingState);
+			}
+		}
+		/* TODO(arsen): warning if newTypingState but no buf?  does that even
+		 * matter?  we're never in anything "done" when chainging buffers.
+		 */
 	}
 
 	render() {
@@ -2482,6 +2526,7 @@ export default class App extends Component {
 				onError=${this.showError}
 				autocomplete=${this.autocomplete}
 				commandOnly=${commandOnly}
+				onInputChanged=${(c) => this.typingState?.inputChange(c)}
 				maxLen=${privmsgMaxLen}
 			/>
 			${dialog}

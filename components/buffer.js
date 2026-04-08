@@ -6,6 +6,9 @@ import { BufferType, ServerStatus, BufferEventsDisplayMode, getMessageURL, isMes
 import * as store from "../store.js";
 import Membership from "./membership.js";
 
+/** Used to force an explicit trailing space in some elements.  */
+const NBSP = "\xa0";
+
 function djb2(s) {
 	let hash = 5381;
 	for (let i = 0; i < s.length; i++) {
@@ -126,21 +129,25 @@ export class LogLine extends Component {
 		let lineClass = "";
 		let content;
 		let invitee, target, account;
+
 		switch (msg.command) {
 		case "NOTICE":
 		case "PRIVMSG":
 			target = msg.params[0];
 			let text = msg.params[1];
+			let messageContent;
 
 			let ctcp = irc.parseCTCP(msg);
 			if (ctcp) {
 				if (ctcp.command === "ACTION") {
 					lineClass = "me-tell";
-					content = html`* ${createNick(msg.prefix.name)} ${linkify(stripANSI(ctcp.param), onChannelClick)}`;
-				} else {
-					content = html`
-						${createNick(msg.prefix.name)} has sent a CTCP command: ${ctcp.command} ${ctcp.param}
+					content = html`* ${createNick(msg.prefix.name)}${NBSP}`;
+					messageContent = html`
+						${linkify(stripANSI(ctcp.param), onChannelClick)}
 					`;
+				} else {
+					content = html`${createNick(msg.prefix.name)} has sent a CTCP command: ${ctcp.command}${NBSP}`;
+					messageContent = ctcp.param;
 				}
 			} else {
 				let prefix = "<", suffix = ">";
@@ -149,17 +156,16 @@ export class LogLine extends Component {
 					prefix = suffix = "-";
 				}
 				if (this.props.redacted) {
-					content = html`<i>This message has been deleted.</i>`;
+					messageContent = html`<i>This message has been deleted.</i>`;
 				} else {
-					content = html`${linkify(stripANSI(text), onChannelClick)}`;
+					messageContent = html`${linkify(stripANSI(text), onChannelClick)}`;
 					lineClass += " talk";
 				}
 				content = html`
 					<span class="nick-caret" aria-hidden="true">${prefix}</span>
 					${createNick(msg.prefix.name)}
 					<span class="nick-caret" aria-hidden="true">${suffix}</span>
-					${" "}
-					<div class="message-text">${content}</div>
+					${NBSP}
 				`;
 			}
 
@@ -178,31 +184,35 @@ export class LogLine extends Component {
 			if (msg.isHighlight) {
 				lineClass += " highlight";
 			}
+			content = html`
+				<span class="logline-prefix">${content}</span>
+				<span class="logline-message">${messageContent}</span>
+			`;
 			break;
 		case "JOIN":
 			content = html`
-				${createNick(msg.prefix.name)} has joined
+				<span>${createNick(msg.prefix.name)} has joined</span>
 			`;
 			break;
 		case "PART":
 			content = html`
-				${createNick(msg.prefix.name)} has left
+				<span>${createNick(msg.prefix.name)} has left</span>
 			`;
 			break;
 		case "QUIT":
 			content = html`
-				${createNick(msg.prefix.name)} has quit
+				<span>${createNick(msg.prefix.name)} has quit</span>
 			`;
 			break;
 		case "NICK":
 			let newNick = msg.params[0];
 			content = html`
-				${createNick(msg.prefix.name)} is now known as ${createNick(newNick)}
+				<span>${createNick(msg.prefix.name)} is now known as ${createNick(newNick)}</span>
 			`;
 			break;
 		case "KICK":
 			content = html`
-				${createNick(msg.params[1])} was kicked by ${createNick(msg.prefix.name)} (${msg.params.slice(2)})
+				<span>${createNick(msg.params[1])} was kicked by ${createNick(msg.prefix.name)} (<span class="logline-message">${msg.params.slice(2)}</span>)</span>
 			`;
 			break;
 		case "MODE":
@@ -256,6 +266,7 @@ export class LogLine extends Component {
 					break;
 				}
 				if (content) {
+					content = html`<span>${content}</span>`;
 					break;
 				}
 
@@ -271,7 +282,7 @@ export class LogLine extends Component {
 					let verb = plusMinus === "+" ? "granted" : "revoked";
 					let preposition = plusMinus === "+" ? "to" : "from";
 					content = html`
-						${user} has ${verb} ${membershipName} privileges ${preposition} ${createNick(arg)}
+						<span>${user} has ${verb} ${membershipName} privileges ${preposition} ${createNick(arg)}</span>
 					`;
 					break;
 				}
@@ -283,16 +294,17 @@ export class LogLine extends Component {
 			if (server.cm(buf.name) !== server.cm(target)) {
 				content = html`${content} on ${target}`;
 			}
+			content = html`<span>${content}</span>`;
 			break;
 		case "TOPIC":
 			let topic = msg.params[1];
 			if (topic) {
 				content = html`
-					${createNick(msg.prefix.name)} changed the topic to: ${linkify(stripANSI(topic), onChannelClick)}
+					<span>${createNick(msg.prefix.name)} changed the topic to: <span class="logline-message">${linkify(stripANSI(topic), onChannelClick)}</span></span>
 				`;
 			} else {
 				content = html`
-					${createNick(msg.prefix.name)} cleared the topic
+					<span>${createNick(msg.prefix.name)} cleared the topic</span>
 				`;
 			}
 			break;
@@ -303,32 +315,33 @@ export class LogLine extends Component {
 			if (buf.type === BufferType.SERVER) {
 				lineClass = "talk";
 				content = html`
-					You have been invited to ${createChannel(channel)} by ${createNick(msg.prefix.name)}
+					<span>You have been invited to ${createChannel(channel)} by ${createNick(msg.prefix.name)}</span>
 				`;
 			} else {
 				content = html`
-					${createNick(msg.prefix.name)} has invited ${createNick(invitee)} to the channel
+					<span>${createNick(msg.prefix.name)} has invited ${createNick(invitee)} to the channel</span>
 				`;
 			}
 			break;
 		case irc.RPL_WELCOME:
 			let nick = msg.params[0];
-			content = html`Connected to server, your nickname is ${nick}`;
+			content = html`<span>Connected to server, your nickname is ${nick}</span>`;
 			break;
 		case irc.RPL_INVITING:
 			invitee = msg.params[1];
-			content = html`${createNick(invitee)} has been invited to the channel`;
+			content = html`<span>${createNick(invitee)} has been invited to the channel</span>`;
 			break;
 		case irc.RPL_MOTD:
 			lineClass = "motd";
 			content = linkify(stripANSI(msg.params[1]), onChannelClick);
+			content = html`<span class="logline-message">${content}</span>`;
 			break;
 		case irc.RPL_LOGGEDIN:
 			account = msg.params[2];
-			content = html`You are now authenticated as ${account}`;
+			content = html`<span>You are now authenticated as ${account}</span>`;
 			break;
 		case irc.RPL_LOGGEDOUT:
-			content = html`You are now unauthenticated`;
+			content = html`<span>You are now unauthenticated</span>`;
 			break;
 		case "REGISTER":
 			account = msg.params[1];
@@ -347,10 +360,11 @@ export class LogLine extends Component {
 				content = html`A new account has been created, but you need to <a href="#" onClick=${handleVerifyClick}>verify it</a>: ${linkify(reason)}`;
 				break;
 			}
+			content = html`<span>${content}</span>`;
 			break;
 		case "VERIFY":
 			account = msg.params[1];
-			content = html`The new account has been verified, you are now authenticated as ${account}`;
+			content = html`<span>The new account has been verified, you are now authenticated as ${account}</span>`;
 			break;
 		case irc.RPL_UMODEIS:
 			let mode = msg.params[1];
@@ -359,26 +373,27 @@ export class LogLine extends Component {
 			} else {
 				content = html`You have no user mode`;
 			}
+			content = html`<span>${content}</span>`;
 			break;
 		case irc.RPL_CHANNELMODEIS:
-			content = html`Channel mode is ${msg.params.slice(2).join(" ")}`;
+			content = html`<span>Channel mode is ${msg.params.slice(2).join(" ")}</span>`;
 			break;
 		case irc.RPL_CREATIONTIME:
 			let date = new Date(parseInt(msg.params[2], 10) * 1000);
-			content = html`Channel was created on ${date.toLocaleString()}`;
+			content = html`<span>Channel was created on ${date.toLocaleString()}</span>`;
 			break;
 		// MONITOR messages are only displayed in user buffers
 		case irc.RPL_MONONLINE:
-			content = html`${createNick(buf.name)} is online`;
+			content = html`<span>${createNick(buf.name)} is online</span>`;
 			break;
 		case irc.RPL_MONOFFLINE:
-			content = html`${createNick(buf.name)} is offline`;
+			content = html`<span>${createNick(buf.name)} is offline</span>`;
 			break;
 		default:
 			if (irc.isError(msg.command) && msg.command !== irc.ERR_NOMOTD) {
 				lineClass = "error";
 			}
-			content = html`${msg.command} ${linkify(msg.params.join(" "))}`;
+			content = html`<span class="logline-message">${msg.command} ${linkify(msg.params.join(" "))}</span>`;
 		}
 
 		if (!content) {
@@ -387,8 +402,10 @@ export class LogLine extends Component {
 
 		return html`
 			<div class="logline ${lineClass}" data-key=${msg.key} role="listitem">
-				<${Timestamp} date=${new Date(msg.tags.time)} url=${getMessageURL(buf, msg)}/>
-				${" "}
+				<span class="logline-prefix">
+					<${Timestamp} date=${new Date(msg.tags.time)} url=${getMessageURL(buf, msg)}/>
+					${NBSP}
+				</span>
 				${content}
 			</div>
 		`;
@@ -512,9 +529,11 @@ export class FoldGroup extends Component {
 
 		return html`
 			<div class="logline" data-key=${msgs[0].key} role="listitem">
-				${timestamp}
-				${" "}
-				${content}
+				<span class="logline-prefix">
+					${timestamp}
+					${NBSP}
+				</span>
+				<span class="logline-message">${content}</span>
 			</div>
 		`;
 	}
@@ -565,9 +584,13 @@ export class NotificationNagger extends Component {
 
 		return html`
 			<div class="logline nag" role="listitem">
-				<${Timestamp}/>
-				${" "}
-				<a href="#" onClick=${this.handleClick}>Turn on desktop notifications</a> to get notified about new messages
+				<span class="logline-prefix">
+					<${Timestamp} />
+					${NBSP}
+				</span>
+				<span class="logline-message">
+					<a href="#" onClick=${this.handleClick}>Turn on desktop notifications</a> to get notified about new messages
+				</span>
 			</div>
 		`;
 	}
@@ -606,9 +629,13 @@ export class ProtocolHandlerNagger extends Component {
 		let name = this.props.bouncerName || "this bouncer";
 		return html`
 			<div class="logline nag" role="listitem">
-				<${Timestamp}/>
-				${" "}
-				<a href="#" onClick=${this.handleClick}>Register our protocol handler</a> to open IRC links with ${name}
+				<span class="logline-prefix">
+					<${Timestamp} />
+					${NBSP}
+				</span>
+				<span class="logline-messages">
+					<a href="#" onClick=${this.handleClick}>Register our protocol handler</a> to open IRC links with ${name}
+				</span>
 			</div>
 		`;
 	}
@@ -644,7 +671,11 @@ export function AccountNagger({ server, onAuthClick, onRegisterClick }) {
 
 	return html`
 		<div class="logline nag" role="listitem">
-			<${Timestamp}/> ${msg}
+			<span class="logline-prefix">
+				<${Timestamp} />
+				${NBSP}
+			</span>
+			<span class="logline-message">${msg}</span>
 		</div>
 	`;
 }

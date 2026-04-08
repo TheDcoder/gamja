@@ -471,13 +471,25 @@ details summary[role="button"] {
 	padding: 10px;
 }
 #buffer .logline {
-	white-space: pre-wrap;
 	overflow: auto;
+	display: flex;
+	flex-direction: row;
+	overflow-wrap: anywhere;
 }
-#buffer .logline .message-text {
-	display: inline-block;
-	vertical-align: text-top;
-	overflow-wrap: break-word;
+
+#buffer .logline .logline-prefix {
+	flex-grow: 1;
+	flex-shrink: 0;
+	max-width: fit-content;
+}
+
+#buffer .logline .logline-message {
+	/* Needed to preserve newlines sent by others.  */
+	white-space: pre-wrap;
+	/* Need to wrap even if there are *really* long words.  If the length of a
+	   word is too much to fit on the screen, this permits wrapping it
+	   anyway.  */
+	overflow-wrap: anywhere;
 }
 
 #buffer .talk, #buffer .motd, #buffer .nag {

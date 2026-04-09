@@ -42,7 +42,6 @@ export default class Composer extends Component {
 	textInput = createRef();
 	fileInput = createRef();
 	lastAutocomplete = null;
-	dragDepth = 0;
 	uploadCount = 0;
 	uploadAbortController = null;
 
@@ -271,17 +270,15 @@ export default class Composer extends Component {
 				return;
 			}
 		}
-		this.dragDepth++;
-		if (this.dragDepth === 1) {
-			this.setState({ dragging: true });
-		}
+		this.setState({ dragging: true });
 	}
 
-	handleDragLeave() {
-		this.dragDepth--;
-		if (this.dragDepth === 0) {
-			this.setState({ dragging: false });
+	handleDragLeave(event) {
+		// ignore spurious dragleave events triggered by moving over child elements
+		if (this.base.contains(event.relatedTarget)) {
+			return;
 		}
+		this.setState({ dragging: false });
 	}
 
 	handleDragOver(event) {
@@ -306,7 +303,7 @@ export default class Composer extends Component {
 		event.preventDefault();
 		event.stopImmediatePropagation();
 
-		this.dragDepth = 0;
+		// dragleave does not fire after a drop, so reset manually.
 		this.setState({ dragging: false });
 		await this.uploadFileList(event.dataTransfer.files);
 	}

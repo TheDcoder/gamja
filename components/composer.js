@@ -361,7 +361,7 @@ export default class Composer extends Component {
 		});
 	}
 
-	async handleWindowPaste(event) {
+	handleWindowPaste(event) {
 		// If an <input> is focused, ignore.
 		if (document.activeElement !== document.body && document.activeElement.tagName !== "SECTION") {
 			return;
@@ -375,10 +375,8 @@ export default class Composer extends Component {
 			return;
 		}
 
-		if (event.clipboardData.files.length > 0 && this.canUploadFiles()) {
-			event.preventDefault();
-			event.stopImmediatePropagation();
-			await this.uploadFileList(event.clipboardData.files);
+		if (event.clipboardData.files.length > 0) {
+			this.handleInputPaste(event);
 			return;
 		}
 

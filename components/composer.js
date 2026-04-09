@@ -260,14 +260,13 @@ export default class Composer extends Component {
 		await this.uploadFileList(event.clipboardData.files);
 	}
 
+	isDraggingFiles(event) {
+		return Array.from(event.dataTransfer.items).every((item) => item.kind === "file");
+	}
+
 	handleDragEnter(event) {
-		if (!this.canUploadFiles()) {
+		if (!this.canUploadFiles() || !this.isDraggingFiles(event)) {
 			return;
-		}
-		for (let item of event.dataTransfer.items) {
-			if (item.kind !== "file") {
-				return;
-			}
 		}
 		this.setState({ dragging: true });
 	}
@@ -281,16 +280,9 @@ export default class Composer extends Component {
 	}
 
 	handleDragOver(event) {
-		if (event.dataTransfer.items.length === 0 || !this.canUploadFiles()) {
+		if (!this.canUploadFiles() || !this.isDraggingFiles(event)) {
 			return;
 		}
-
-		for (let item of event.dataTransfer.items) {
-			if (item.kind !== "file") {
-				return;
-			}
-		}
-
 		event.preventDefault();
 	}
 
@@ -438,10 +430,9 @@ export default class Composer extends Component {
 
 		let uploadButton = null;
 		if (this.canUploadFiles()) {
-			let uploading = this.state.uploading;
 			uploadButton = html`
 				<div id="composer-buttons">
-					${uploading && html`
+					${this.state.uploading && html`
 						<button
 							type="button"
 							id="composer-spinner"

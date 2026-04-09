@@ -240,11 +240,10 @@ export default class Composer extends Component {
 		}
 
 		this.setState((state) => {
-			let uploading = this.uploadCount > 0;
 			if (state.text) {
-				return { uploading, text: state.text + " " + urls.join(" ") };
+				return { text: state.text + " " + urls.join(" ") };
 			} else {
-				return { uploading, text: urls.join(" ") };
+				return { text: urls.join(" ") };
 			}
 		});
 		this.textInput.current.focus();

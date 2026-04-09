@@ -246,7 +246,6 @@ export default class Composer extends Component {
 				return { text: urls.join(" ") };
 			}
 		});
-		this.textInput.current.focus();
 	}
 
 	async handleInputPaste(event) {
@@ -296,11 +295,13 @@ export default class Composer extends Component {
 
 		// dragleave does not fire after a drop, so reset manually.
 		this.setState({ dragging: false });
+		this.textInput.current.focus();
 		await this.uploadFileList(event.dataTransfer.files);
 	}
 
 	handleUploadClick(event) {
 		event.preventDefault();
+		this.textInput.current.focus();
 		this.fileInput.current.click();
 	}
 

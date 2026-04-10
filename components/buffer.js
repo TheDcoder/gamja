@@ -5,6 +5,7 @@ import { strip as stripANSI } from "../lib/ansi.js";
 import { BufferType, ServerStatus, BufferEventsDisplayMode, getMessageURL, isMessageBeforeReceipt, SettingsContext } from "../state.js";
 import * as store from "../store.js";
 import Membership from "./membership.js";
+import { Eye } from "./icons.js";
 
 /** Used to force an explicit trailing space in some elements.  */
 const NBSP = "\xa0";
@@ -146,8 +147,8 @@ export class LogLine extends Component {
 						${linkify(stripANSI(ctcp.param), onChannelClick)}
 					`;
 				} else {
-					content = html`${createNick(msg.prefix.name)} has sent a CTCP command: ${ctcp.command}${NBSP}`;
-					messageContent = ctcp.param;
+					content = html`${createNick(msg.prefix.name)}${NBSP}`;
+					messageContent = html`has sent a CTCP command: ${ctcp.command} ${ctcp.param}`;
 				}
 			} else {
 				let prefix = "<", suffix = ">";
@@ -178,7 +179,7 @@ export class LogLine extends Component {
 			}
 
 			if (msg.tags["+draft/channel-context"]) {
-				content = html`<em>(only visible to you)</em> ${content}`;
+				content = html`<${Eye} title="Only visible to you." /> ${content}`;
 			}
 
 			if (msg.isHighlight) {

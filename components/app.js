@@ -1686,6 +1686,7 @@ export default class App extends Component {
 		this.close(this.state.buffers.keys().next().value);
 	}
 
+	/** @param {string} s Whole command string.  */
 	executeCommand(s) {
 		let parts = s.split(" ");
 		let name = parts[0].toLowerCase().slice(1);
@@ -1697,6 +1698,13 @@ export default class App extends Component {
 				`Unknown command "${name}" (run "/help" to get a command list)`,
 			);
 		}
+
+		if (!cmd.multiline && s.indexOf("\n") >= 0) {
+			throw new MessageCompositionError(
+				"That command cannot be multiline.",
+			);
+		}
+
 
 		try {
 			cmd.execute(this, args);

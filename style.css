@@ -849,3 +849,10 @@ ul.switcher-list .server {
 		padding: 7px 10px;
 	}
 }
+
+/* Make all Lucide icons match font size.  */
+.lucide {
+	width: 1em;
+	height: 1em;
+	vertical-align: middle;
+}

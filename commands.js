@@ -276,7 +276,7 @@ const commands = [
 		execute: (app, args) => {
 			let target = args[0];
 			let text = args.slice(1).join(" ");
-			getActiveClient(app).send({ command: "NOTICE", params: [target, text] });
+			app.privmsg(target, text, "NOTICE");
 		},
 	},
 	{

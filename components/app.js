@@ -1706,7 +1706,14 @@ export default class App extends Component {
 		}
 	}
 
-	privmsg(target, text) {
+	/**
+	 * Send `text`, as `command`, to `target`.
+	 *
+	 * @param {String} target Where to send the message
+	 * @param {string} text Message contents
+	 * @param {"PRIVMSG" | "NOTICE"} command Message command.
+	 */
+	privmsg(target, text, command = "PRIVMSG") {
 		if (target === SERVER_BUFFER) {
 			this.showError("Cannot send message in server buffer");
 			return;
@@ -1715,7 +1722,7 @@ export default class App extends Component {
 		let serverID = State.getActiveServerID(this.state);
 		let client = this.clients.get(serverID);
 
-		let msg = { command: "PRIVMSG", params: [target, text] };
+		let msg = { command, params: [target, text] };
 		client.sendRateLimited(msg).then(() => {
 			if (!client.caps.enabled.has("echo-message")) {
 				// Safe to modify, sent already.

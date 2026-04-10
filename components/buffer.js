@@ -92,7 +92,7 @@ function canFoldMessage(msg) {
 	return false;
 }
 
-class LogLine extends Component {
+export class LogLine extends Component {
 	shouldComponentUpdate(nextProps) {
 		return this.props.message !== nextProps.message || this.props.redacted !== nextProps.redacted;
 	}
@@ -416,7 +416,7 @@ function createNickList(nicks, createNick) {
 	return l;
 }
 
-class FoldGroup extends Component {
+export class FoldGroup extends Component {
 	shouldComponentUpdate(nextProps) {
 		return this.props.messages[0] !== nextProps.messages[0] ||
 			this.props.messages[this.props.messages.length - 1] !== nextProps.messages[nextProps.messages.length - 1];
@@ -535,7 +535,7 @@ if (window.Notification) {
 	}
 }
 
-class NotificationNagger extends Component {
+export class NotificationNagger extends Component {
 	state = { nag: false };
 
 	constructor(props) {
@@ -573,7 +573,7 @@ class NotificationNagger extends Component {
 	}
 }
 
-class ProtocolHandlerNagger extends Component {
+export class ProtocolHandlerNagger extends Component {
 	state = { nag: true };
 
 	constructor(props) {
@@ -614,7 +614,7 @@ class ProtocolHandlerNagger extends Component {
 	}
 }
 
-function AccountNagger({ server, onAuthClick, onRegisterClick }) {
+export function AccountNagger({ server, onAuthClick, onRegisterClick }) {
 	let accDesc = "an account on this server";
 	if (server.name) {
 		accDesc = "a " + server.name + " account";
@@ -649,7 +649,7 @@ function AccountNagger({ server, onAuthClick, onRegisterClick }) {
 	`;
 }
 
-class DateSeparator extends Component {
+export class DateSeparator extends Component {
 	constructor(props) {
 		super(props);
 	}
@@ -669,7 +669,7 @@ class DateSeparator extends Component {
 	}
 }
 
-function UnreadSeparator(props) {
+export function UnreadSeparator(props) {
 	return html`<div class="separator unread-separator" role="separator">New messages</div>`;
 }
 

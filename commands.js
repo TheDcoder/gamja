@@ -273,7 +273,11 @@ const commands = [
 		name: "notice",
 		usage: "<target> <message>",
 		description: "Send a notice to a nickname or a channel",
+		multiline: true,
 		execute: (app, args) => {
+			if (args.length < 2) {
+				throw new Error("Usage: <target> <message>");
+			}
 			let target = args[0];
 			let text = args.slice(1).join(" ");
 			app.privmsg(target, text, "NOTICE");

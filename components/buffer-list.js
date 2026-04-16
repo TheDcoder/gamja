@@ -2,6 +2,7 @@ import * as irc from "../lib/irc.js";
 import { strip as stripANSI } from "../lib/ansi.js";
 import { html } from "../lib/index.js";
 import { BufferType, Unread, ServerStatus, getBufferURL, getServerName } from "../state.js";
+import { useEffect, useRef } from "preact/hooks";
 
 function BufferItem(props) {
 	function handleClick(event) {
@@ -14,6 +15,31 @@ function BufferItem(props) {
 			props.onClose();
 		}
 	}
+
+	/** @type {import("preact/hooks").MutableRef<HTMLElement | undefined>} */
+	const bufferItemElement = useRef();
+	useEffect(() => {
+		if (!props.active) {
+			return;
+		}
+		const bufferItem = bufferItemElement.current;
+		if (!bufferItem) {
+			return;
+		}
+
+		const itemRect = bufferItem.getBoundingClientRect();
+		// Assumes the scroll root is our direct parent.
+		const parentRect = bufferItem.parentElement?.getBoundingClientRect();
+		const parentTop = parentRect?.top ?? 0;
+		const parentBottom = parentRect?.bottom ?? document.documentElement.clientHeight;
+		// Only scroll when not wholly in view.
+		if (itemRect.top > parentTop || itemRect.bottom < parentBottom) {
+			bufferItem.scrollIntoView({
+				block: "nearest",
+				behavior: "smooth",
+			});
+		}
+	}, [props.active]);
 
 	let name = props.buffer.name;
 	if (props.buffer.type === BufferType.SERVER) {
@@ -47,7 +73,7 @@ function BufferItem(props) {
 	}
 
 	return html`
-		<li class="${classes.join(" ")}" role="tab" aria-selected="${props.active}">
+		<li ref=${bufferItemElement} class="${classes.join(" ")}" role="tab" aria-selected="${props.active}">
 			<a
 				href=${getBufferURL(props.buffer)}
 				title=${title}

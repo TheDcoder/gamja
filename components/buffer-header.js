@@ -1,6 +1,6 @@
 import { html } from "../lib/index.js";
-import linkify from "../lib/linkify.js";
-import { strip as stripANSI } from "../lib/ansi.js";
+import { LinkifiedANSIString } from "../lib/linkify.js";
+import { ANSIString } from "../lib/ansi.js";
 import { BufferType, ServerStatus, getServerName } from "../state.js";
 import * as irc from "../lib/irc.js";
 
@@ -121,7 +121,7 @@ export default function BufferHeader(props) {
 		break;
 	case BufferType.CHANNEL:
 		if (props.buffer.topic) {
-			description = linkify(stripANSI(props.buffer.topic), props.onChannelClick);
+			description = html`<${LinkifiedANSIString} text=${props.buffer.topic} onClick=${props.onChannelClick} />`;
 		}
 		if (props.buffer.joined) {
 			actions.push(html`
@@ -160,7 +160,7 @@ export default function BufferHeader(props) {
 
 			let realname = props.buffer.name;
 			if (irc.isMeaningfulRealname(props.user.realname, props.buffer.name)) {
-				realname = stripANSI(props.user.realname || "");
+				realname = html`<${ANSIString} text=${props.user.realname || ""} />`;
 			}
 
 			let details = [];

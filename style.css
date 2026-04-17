@@ -810,3 +810,53 @@ ul.switcher-list .server {
 		padding: 7px 10px;
 	}
 }
+
+/* Text formatting.  */
+:root {
+	--format-bg: unset;
+	--format-fg: unset;
+}
+.format {
+	background-color: var(--format-bg);
+	color: var(--format-fg);
+}
+.format-bold {
+	font-weight: bold;
+}
+.format-italic {
+	font-style: italic;
+}
+.format-underline {
+	text-decoration: underline;
+}
+.format-strikethrough {
+	text-decoration: line-through;
+}
+.format-underline.format-strikethrough {
+	/* CSS won't compose these automatically.  */
+	text-decoration: line-through underline;
+}
+.format-monospace {
+	/* Redundant, at the moment.  Maybe we'll use a proportional main font in
+	   the future.  */
+	font-family: monospace;
+}
+.format-reverse {
+	/* We need to set these so that reverse has an effect even if the element
+	   does not set any background/foreground.  */
+	--format-bg: var(--main-background);
+	--format-fg: var(--main-color);
+
+	background: var(--format-fg);
+	color: var(--format-bg);
+}
+.format-spoiler:hover {
+	/* See [accessed 2026-04-20]
+	   https://css-tricks.com/approximating-contrast-color-with-other-css-features/
+	   for the trick by which we compute a contrasting color here.  Thank you,
+	   Kevin!  I would've never figured that out without you.  --Arsen  */
+	color: oklch(from var(--format-fg) round(1.21 - L) 0 0);
+}
+.format-reverse.format-spoiler:hover {
+	color: oklch(from var(--format-bg) round(1.21 - L) 0 0);
+}

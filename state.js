@@ -35,11 +35,11 @@ export const ReceiptType = {
 	READ: "read",
 };
 
-export const BufferEventsDisplayMode = {
+export const BufferEventsDisplayMode = Object.freeze({
 	FOLD: "fold",
 	EXPAND: "expand",
 	HIDE: "hide",
-};
+});
 
 export const SettingsContext = createContext("settings");
 
@@ -240,6 +240,81 @@ let lastServerID = 0;
 let lastBufferID = 0;
 let lastMessageKey = 0;
 
+/** @typedef {{
+		secondsInTimestamps: boolean,
+		bufferEvents: BufferEventsDisplayMode[keyof BufferEventsDisplayMode],
+	}} Settings */
+/** @type {Readonly<Settings>} */
+export const DEFAULT_SETTINGS = {
+	secondsInTimestamps: true,
+	bufferEvents: BufferEventsDisplayMode.FOLD,
+};
+
+/**
+ * @param {any} settings
+ * @returns ``settings``, with invalid values replaced by default values.
+ */
+export function validateSettings(settings) {
+	if (typeof settings !== "object") {
+		return { ...DEFAULT_SETTINGS };
+	}
+	const result = { ...DEFAULT_SETTINGS };
+
+	/**
+	 * @template X
+	 * @typedef {X extends object ? object
+				: X extends string ? string
+				: X extends boolean ? boolean
+				: X extends number ? number
+				: never} UnLiteralize
+	 */
+	/**
+	 * @template {keyof Settings} T
+	 * @param {T} key Key to validate
+	 * @param {(value: UnLiteralize<Settings[T]>) => string | undefined} extra
+	 * Function returning a reason for why ``key`` is invalid, iff it is.  The
+	 * reason will be prefixed by the key when it is printed
+	 * (e.g. `settings.foo ${REASON}`).
+	 */
+	function validateKey(key, extra = () => {}) {
+		const actualValue = settings[key];
+		if (actualValue === undefined || actualValue === null) {
+			// Wasn't specified, which is fine.
+			return;
+		}
+
+		const expectedType = typeof DEFAULT_SETTINGS[key];
+		if (typeof actualValue !== expectedType) {
+			console.error(
+				`Error in config.json: settings.${key} must be ${expectedType}`,
+			);
+			return;
+		}
+
+		const error = extra(actualValue);
+		if (error !== undefined) {
+			console.error(
+				`Error in config.json: settings.${key} ${error}`,
+			);
+			return;
+		}
+		result[key] = actualValue;
+	}
+
+	validateKey("secondsInTimestamps");
+	validateKey("bufferEvents", (it) => {
+		if ((/** @type {string[]} */ (Object.values(BufferEventsDisplayMode)))
+			.indexOf(it) === -1) {
+			return ("must be one of "
+					+ Object.values(BufferEventsDisplayMode)
+						.map((v) => JSON.stringify(v))
+						.join(", "));
+		}
+	});
+
+	return result;
+}
+
 export const State = {
 	create() {
 		return {
@@ -247,10 +322,7 @@ export const State = {
 			buffers: new Map(),
 			activeBuffer: null,
 			bouncerNetworks: new Map(),
-			settings: {
-				secondsInTimestamps: true,
-				bufferEvents: BufferEventsDisplayMode.FOLD,
-			},
+			settings: { ...DEFAULT_SETTINGS },
 		};
 	},
 	updateServer(state, id, updater) {

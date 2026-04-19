@@ -47,4 +47,25 @@ The `oauth2` object configures OAuth 2.0 authentication.
 - `client_secret` (string): OAuth 2.0 client secret.
 - `scope` (string): OAuth 2.0 scope.
 
+## Default settings
+
+You can also configure the default settings for your instance by adding a
+settings object to your config.  The default settings are as follows:
+
+```json
+"settings": {
+	"secondsInTimestamps": true,
+	"bufferEvents": "fold"
+}
+```
+
+### Settings values
+
+- `secondsInTimestamps` (boolean): Whether to show seconds in timestamps.
+- `bufferEvents` (`"fold"`, `"expand"`, or `"hide"`): What to do with events
+  like `JOIN`, `PART`, etc.  The options are:
+  - `"fold"`: Show and fold chat events,
+  - `"expand"`: Show and expand chat events, or
+  - `"hide"`: Hide chat events.
+
 [browser's web console]: https://firefox-source-docs.mozilla.org/devtools-user/web_console/index.html

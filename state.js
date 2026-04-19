@@ -243,11 +243,13 @@ let lastMessageKey = 0;
 /** @typedef {{
 		secondsInTimestamps: boolean,
 		bufferEvents: BufferEventsDisplayMode[keyof BufferEventsDisplayMode],
+		enableTypingIndicators: boolean,
 	}} Settings */
 /** @type {Readonly<Settings>} */
 export const DEFAULT_SETTINGS = {
 	secondsInTimestamps: true,
 	bufferEvents: BufferEventsDisplayMode.FOLD,
+	enableTypingIndicators: false,
 };
 
 /**
@@ -311,6 +313,7 @@ export function validateSettings(settings) {
 						.join(", "));
 		}
 	});
+	validateKey("enableTypingIndicators");
 
 	return result;
 }

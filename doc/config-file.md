@@ -55,7 +55,8 @@ settings object to your config.  The default settings are as follows:
 ```json
 "settings": {
 	"secondsInTimestamps": true,
-	"bufferEvents": "fold"
+	"bufferEvents": "fold",
+	"enableTypingIndicators": false
 }
 ```
 
@@ -67,5 +68,8 @@ settings object to your config.  The default settings are as follows:
   - `"fold"`: Show and fold chat events,
   - `"expand"`: Show and expand chat events, or
   - `"hide"`: Hide chat events.
+- `enableTypingIndicators` (boolean): Enable sending and showing "is typing..."
+  messages, via IRCv3 [+typing](https://ircv3.net/specs/client-tags/typing).
+
 
 [browser's web console]: https://firefox-source-docs.mozilla.org/devtools-user/web_console/index.html

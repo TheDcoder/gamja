@@ -8,6 +8,7 @@ export default class SettingsForm extends Component {
 
 		this.state.secondsInTimestamps = props.settings.secondsInTimestamps;
 		this.state.bufferEvents = props.settings.bufferEvents;
+		this.state.enableTypingIndicators = props.settings.enableTypingIndicators;
 
 		this.handleInput = this.handleInput.bind(this);
 		this.handleSubmit = this.handleSubmit.bind(this);
@@ -64,6 +65,16 @@ export default class SettingsForm extends Component {
 						checked=${this.state.secondsInTimestamps}
 					/>
 					Show seconds in time indicator
+				</label>
+				<br/>
+				<label>
+					<input
+						type="checkbox"
+						name="enableTypingIndicators"
+						checked=${this.state.enableTypingIndicators}
+					/>
+					Enable sending and showing "is typing..." messages,
+					via IRCv3 <a href="https://ircv3.net/specs/client-tags/typing">+typing</a>
 				</label>
 				<br/><br/>
 

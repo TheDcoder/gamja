@@ -30,7 +30,10 @@ export function Nick(props) {
 
 	let extraClasses = "";
 	if (props.dimmed) {
-		extraClasses = " dimmed";
+		extraClasses += " dimmed";
+	}
+	if (props.onClick) {
+		extraClasses += " nick-clickable";
 	}
 
 	let colorIndex = djb2(props.nick) % 16 + 1;

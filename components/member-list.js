@@ -24,7 +24,7 @@ class MemberItem extends Component {
 	render() {
 		let title;
 		let user = this.props.user;
-		let classes = ["nick"];
+		let classes = ["nick", "nick-clickable"];
 		if (user) {
 			let mask = "";
 			if (user.username && user.hostname) {

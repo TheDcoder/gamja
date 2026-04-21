@@ -437,6 +437,7 @@ a {
 }
 #buffer-list li a,
 a.nick {
+	cursor: default;
 	color: var(--main-color);
 }
 a.timestamp {
@@ -444,7 +445,8 @@ a.timestamp {
 }
 #buffer-list li a:hover, #buffer-list li a:active,
 a.timestamp:hover, a.timestamp:active,
-a.nick:hover, a.nick:active {
+a.nick-clickable:hover, a.nick-clickable:active {
+	cursor: pointer;
 	text-decoration: underline;
 }
 

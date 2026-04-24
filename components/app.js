@@ -14,7 +14,7 @@ import RegisterForm from "./register-form.js";
 import VerifyForm from "./verify-form.js";
 import SettingsForm from "./settings-form.js";
 import SwitcherForm from "./switcher-form.js";
-import Composer from "./composer.js";
+import Composer, { MessageCompositionError } from "./composer.js";
 import ScrollManager from "./scroll-manager.js";
 import Dialog from "./dialog.js";
 import { html, Component, createRef } from "../lib/index.js";
@@ -1693,8 +1693,9 @@ export default class App extends Component {
 
 		let cmd = commands.get(name);
 		if (!cmd) {
-			this.showError(`Unknown command "${name}" (run "/help" to get a command list)`);
-			return;
+			throw new MessageCompositionError(
+				`Unknown command "${name}" (run "/help" to get a command list)`,
+			);
 		}
 
 		try {

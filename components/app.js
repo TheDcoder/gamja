@@ -26,6 +26,8 @@ import * as store from "../store.js";
 
 const baseConfig = {
 	server: {},
+	rateLimitWindow: 500,
+	rateLimitMaxPerWindow: 2,
 };
 
 const configPromise = fetch("./config.json")
@@ -197,6 +199,9 @@ export default class App extends Component {
 			autoconnect: false,
 			autojoin: [],
 			ping: 0,
+
+			rateLimitWindow: 1000,
+			rateLimitMaxPerWindow: 2,
 		},
 		connectForm: true,
 		loading: true,
@@ -317,6 +322,15 @@ export default class App extends Component {
 			config.server.auth = null;
 		}
 
+		if (!Number.isFinite(config.rateLimitWindow) || config.rateLimitWindow <= 0) {
+			console.error("Error in config.json: rateLimitWindow must be >0");
+			config.rateLimitWindow = baseConfig.rateLimitWindow;
+		}
+		if (!Number.isInteger(config.rateLimitMaxPerWindow) || config.rateLimitMaxPerWindow < 1) {
+			console.error("Error in config.json: rateLimitMaxPerWindow must be int >=1");
+			config.rateLimitMaxPerWindow = baseConfig.rateLimitMaxPerWindow;
+		}
+
 		let autoconnect = store.autoconnect.load();
 		if (autoconnect) {
 			connectParams = {
@@ -326,6 +340,9 @@ export default class App extends Component {
 				autojoin: [], // handled by store.Buffer
 			};
 		}
+
+		connectParams.rateLimitWindow = config.rateLimitWindow;
+		connectParams.rateLimitMaxPerWindow = config.rateLimitMaxPerWindow;
 
 		let autojoin = [];
 
@@ -1698,12 +1715,14 @@ export default class App extends Component {
 		let client = this.clients.get(serverID);
 
 		let msg = { command: "PRIVMSG", params: [target, text] };
-		client.send(msg);
+		client.sendRateLimited(msg).then(() => {
+			if (!client.caps.enabled.has("echo-message")) {
+				// Safe to modify, sent already.
+				msg.prefix = { name: client.nick };
+				this.handleChatMessage(serverID, target, msg);
+			}
+		});
 
-		if (!client.caps.enabled.has("echo-message")) {
-			msg.prefix = { name: client.nick };
-			this.handleChatMessage(serverID, target, msg);
-		}
 	}
 
 	handleComposerSubmit(text) {

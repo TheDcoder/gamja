@@ -11,7 +11,9 @@ gamja can be configured using a `config.json` file at the root. Example:
 	"oauth2": {
 		"url": "https://auth.example.org",
 		"client_id": "asdf"
-	}
+	},
+	"rateLimitWindow": 500,
+	"rateLimitMaxPerWindow": 2
 }
 ```
 
@@ -46,5 +48,15 @@ The `oauth2` object configures OAuth 2.0 authentication.
 - `client_id` (string): OAuth 2.0 client ID.
 - `client_secret` (string): OAuth 2.0 client secret.
 - `scope` (string): OAuth 2.0 scope.
+
+## Miscellany
+
+The other fields in the configuration file are:
+
+- `rateLimitWindow` (positive number): number of milliseconds for the rate
+  limit window.  Defaults to a second.
+- `rateLimitMaxPerWindow` (positive integer): number of messages that can be
+  sent in a window of time of duration defined above.  Defaults to two
+  messages.
 
 [browser's web console]: https://firefox-source-docs.mozilla.org/devtools-user/web_console/index.html
